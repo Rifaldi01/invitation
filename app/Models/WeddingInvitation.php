@@ -12,8 +12,13 @@ class WeddingInvitation extends Model
     protected function casts(): array
     {
         return [
-            'content' => 'array', 'sections' => 'array', 'blocks' => 'array',
-            'design_settings' => 'array', 'published_at' => 'datetime', 'expires_at' => 'datetime',
+            'content' => 'array',
+            'sections' => 'array',
+            'blocks' => 'array',
+            'design_settings' => 'array',
+            'template_snapshot' => 'array',
+            'published_at' => 'datetime',
+            'expires_at' => 'datetime',
         ];
     }
 
