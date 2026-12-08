@@ -1,2 +1,172 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Editor Undangan</title><script src="https://cdn.tailwindcss.com"></script><style>.section-item{cursor:grab}.section-item.dragging{opacity:.35}.preview{font-family:Georgia,serif}</style></head><body class="bg-stone-100 text-stone-800"><form method="POST" action="{{ route('builder.update',$invitation) }}" id="editor">@csrf @method('PUT')<input type="hidden" name="sections_json" id="sections-data"><header class="bg-white border-b px-5 py-3 flex justify-between items-center sticky top-0 z-10"><div><a href="{{ route('dashboard') }}" class="text-rose-700">←</a> <b class="ml-3">Wedding Studio</b><span class="text-stone-400 text-sm ml-3">{{ $invitation->slug }}</span></div><div class="flex gap-2"><button name="status" value="draft" class="border px-4 py-2 rounded-lg">Simpan Draft</button><button name="status" value="published" class="bg-rose-600 text-white px-4 py-2 rounded-lg">Publikasikan</button></div></header><main class="max-w-7xl mx-auto p-5 grid lg:grid-cols-[340px_1fr] gap-5"><aside class="bg-white rounded-2xl border p-5 h-fit"><h1 class="font-semibold text-xl">Konten undangan</h1><p class="text-xs text-stone-500 mt-1 mb-5">Atur detail dan urutan section.</p><label class="block text-sm mb-3">Mempelai pria<input name="groom_name" value="{{ $invitation->groom_name }}" class="w-full border rounded-lg p-2 mt-1"></label><label class="block text-sm mb-3">Mempelai wanita<input name="bride_name" value="{{ $invitation->bride_name }}" class="w-full border rounded-lg p-2 mt-1"></label><label class="block text-sm mb-3">Sambutan<textarea name="content[welcome]" rows="3" class="w-full border rounded-lg p-2 mt-1">{{ $invitation->content['welcome'] ?? '' }}</textarea></label><h2 class="font-semibold mt-6 mb-2">Susunan section <span class="text-xs font-normal text-stone-400">(seret untuk mengurutkan)</span></h2><div id="section-list" class="space-y-2">@foreach(($invitation->sections ?? []) as $section)<div draggable="true" class="section-item border rounded-lg p-3 flex items-center gap-2" data-type="{{ $section['type'] }}"><span>⠿</span><span class="flex-1 text-sm">{{ $section['label'] ?? ucfirst($section['type']) }}</span><label class="text-xs"><input type="checkbox" class="visible-toggle" {{ ($section['visible'] ?? true)?'checked':'' }}> Tampil</label></div>@endforeach</div><button type="button" id="add-section" class="w-full border border-dashed rounded-lg p-3 mt-3 text-rose-700">+ Tambah section</button><div class="bg-rose-50 rounded-xl p-3 mt-5 text-xs text-rose-800">URL: https://{{ $invitation->slug }}.{{ config('invitation.domain') }}<br>Masa aktif sampai {{ $invitation->expires_at?->format('d M Y') }}</div></aside><section class="bg-white border rounded-2xl p-6 md:p-10"><div class="max-w-2xl mx-auto preview text-center"><p class="tracking-[.35em] text-xs text-rose-600">THE WEDDING OF</p><div class="py-20 bg-gradient-to-br from-rose-50 via-white to-amber-50 rounded-2xl my-5"><h2 class="text-5xl">{{ $invitation->groom_name }}</h2><p class="text-3xl text-rose-500 my-2">&amp;</p><h2 class="text-5xl">{{ $invitation->bride_name }}</h2><p class="mt-8 text-sm tracking-widest">SAVE THE DATE</p></div><p class="text-stone-600 leading-8" id="welcome-preview">{{ $invitation->content['welcome'] ?? '' }}</p><div class="grid sm:grid-cols-2 gap-4 mt-10 text-left">@foreach(($invitation->sections ?? []) as $section)<div class="border rounded-xl p-5" data-preview-section="{{ $section['type'] }}"><p class="text-xs tracking-widest text-rose-600">{{ strtoupper($section['type']) }}</p><h3 class="text-2xl mt-2">{{ $section['label'] ?? ucfirst($section['type']) }}</h3><p class="text-sm text-stone-500 mt-2">Bagian ini akan tampil di halaman undangan.</p></div>@endforeach</div></div></section></main></form><script>
-const list=document.querySelector('#section-list');let dragged=null;function sync(){document.querySelector('#sections-data').value=JSON.stringify([...list.children].map((el,i)=>({id:String(i+1),type:el.dataset.type,label:el.querySelector('span.flex-1').textContent,visible:el.querySelector('input').checked})));}list.addEventListener('dragstart',e=>{dragged=e.target.closest('.section-item');dragged.classList.add('dragging')});list.addEventListener('dragend',()=>{dragged?.classList.remove('dragging');dragged=null;sync()});list.addEventListener('dragover',e=>{e.preventDefault();let after=[...list.querySelectorAll('.section-item:not(.dragging)')].find(el=>e.clientY<el.getBoundingClientRect().top+el.offsetHeight/2);if(dragged)list.insertBefore(dragged,after||null)});list.addEventListener('change',sync);document.querySelector('#add-section').onclick=()=>{let type=prompt('Jenis section: quote, story, event, gallery, gift, rsvp');if(!type)return;let el=document.createElement('div');el.className='section-item border rounded-lg p-3 flex items-center gap-2';el.draggable=true;el.dataset.type=type;el.innerHTML='<span>⠿</span><span class="flex-1 text-sm"></span><label class="text-xs"><input type="checkbox" class="visible-toggle" checked> Tampil</label>';el.querySelector('span.flex-1').textContent=type.charAt(0).toUpperCase()+type.slice(1);list.append(el);sync()};document.querySelectorAll('[name=groom_name],[name=bride_name]').forEach(x=>x.addEventListener('input',()=>{document.querySelectorAll('.preview h2')[0].textContent=document.querySelector('[name=groom_name]').value;document.querySelectorAll('.preview h2')[1].textContent=document.querySelector('[name=bride_name]').value}));document.querySelector('[name="content[welcome]"]').addEventListener('input',e=>document.querySelector('#welcome-preview').textContent=e.target.value);document.querySelector('#editor').addEventListener('submit',sync);sync();</script></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Editor Undangan — SATYAINVITE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body{background:#f5f0e7;color:#252525}
+        .si-panel{background:#fff;border:1px solid #e7e0d5;border-radius:18px}
+        .si-field{width:100%;border:1px solid #ddd5c8;border-radius:10px;padding:9px 11px;background:#fff}
+        .si-preview{background:#fff;border:1px solid #e7e0d5;border-radius:22px;min-height:70vh}
+    </style>
+</head>
+<body>
+<form method="POST" action="{{ route('builder.update', $invitation) }}" id="invitation-editor">
+    @csrf
+    @method('PUT')
+    <input type="hidden" name="blocks_json" id="blocks-json">
+    <header class="sticky top-0 z-30 border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur">
+        <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3">
+            <div>
+                <a href="{{ route('dashboard') }}" class="text-sm text-emerald-800">← Undangan saya</a>
+                <div class="mt-1 font-semibold">SATYAINVITE <span class="font-normal text-stone-400">/ Editor</span></div>
+                <div class="text-xs text-stone-500">{{ data_get($invitation->template_snapshot, 'template_name', 'Template undangan') }}</div>
+            </div>
+            <div class="flex gap-2">
+                <button name="status" value="draft" class="rounded-xl border border-stone-300 px-4 py-2 text-sm font-semibold">Simpan Draft</button>
+                <button name="status" value="published" class="rounded-xl bg-emerald-900 px-4 py-2 text-sm font-semibold text-white">Publikasikan</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto grid max-w-[1500px] gap-5 p-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:p-6">
+        <aside class="space-y-4">
+            <section class="si-panel p-5">
+                <p class="text-xs font-semibold uppercase tracking-[.2em] text-amber-700">Informasi undangan</p>
+                <h1 class="mt-2 text-xl font-semibold">Data mempelai</h1>
+                <label class="mt-4 block text-sm">Nama mempelai pria
+                    <input class="si-field mt-1" name="groom_name" maxlength="80" required value="{{ old('groom_name', $invitation->groom_name) }}">
+                </label>
+                <label class="mt-3 block text-sm">Nama mempelai wanita
+                    <input class="si-field mt-1" name="bride_name" maxlength="80" required value="{{ old('bride_name', $invitation->bride_name) }}">
+                </label>
+                <div class="mt-4 rounded-xl bg-[#f5f0e7] p-3 text-xs leading-6">
+                    <div class="font-semibold text-emerald-900">Alamat undangan</div>
+                    <div class="break-all">{{ url('/i/'.$invitation->slug) }}</div>
+                    <div class="mt-1 text-stone-500">Aktif sampai {{ $invitation->expires_at?->format('d M Y') ?? 'Tidak dibatasi' }}</div>
+                </div>
+            </section>
+
+            <section class="si-panel p-5">
+                <p class="text-xs font-semibold uppercase tracking-[.2em] text-amber-700">Kustomisasi</p>
+                <h2 class="mt-1 text-lg font-semibold">Konten yang diizinkan</h2>
+                <p class="mt-1 text-xs leading-5 text-stone-500">Anda hanya dapat mengubah bagian yang diizinkan Master. Struktur, urutan, dan komponen template tetap terkunci.</p>
+                <div id="block-controls" class="mt-4 space-y-4">
+                    @foreach(($invitation->blocks ?? []) as $index => $block)
+                        @php
+                            $blockContent = is_array($block['content'] ?? null) ? $block['content'] : [];
+                            $blockStyle = is_array($block['style'] ?? null) ? $block['style'] : [];
+                            $permissions = is_array($block['permissions'] ?? null) ? $block['permissions'] : [];
+                            $canText = (bool) ($permissions['user_can_edit_text'] ?? false);
+                            $canMedia = (bool) ($permissions['user_can_replace_image'] ?? false);
+                            $canColor = (bool) ($permissions['user_can_change_color'] ?? false);
+                            $canAlign = (bool) ($permissions['user_can_change_alignment'] ?? false);
+                        @endphp
+                        <div class="rounded-xl border border-stone-200 p-3" data-block-control="{{ $index }}">
+                            <div class="mb-3 flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-stone-500">{{ ucfirst($block['type'] ?? 'blok') }}</span>
+                                <span class="text-[10px] text-stone-400">#{{ $index + 1 }}</span>
+                            </div>
+
+                            @if($canText)
+                                @foreach(['text','html','author','caption','alt','label','url','date','left','right'] as $key)
+                                    @if(array_key_exists($key, $blockContent))
+                                        <label class="mb-2 block text-xs capitalize text-stone-600">{{ $key }}
+                                            @if(in_array($key, ['html','left','right'], true))
+                                                <textarea class="si-field mt-1" rows="3" data-content="{{ $key }}">{{ $blockContent[$key] }}</textarea>
+                                            @else
+                                                <input class="si-field mt-1" data-content="{{ $key }}" value="{{ $blockContent[$key] }}">
+                                            @endif
+                                        </label>
+                                    @endif
+                                @endforeach
+                            @endif
+
+                            @if($canMedia && in_array($block['type'] ?? '', ['image','audio','video','file'], true))
+                                <label class="mb-2 block text-xs text-stone-600">ID Media
+                                    <input class="si-field mt-1" type="number" min="1" data-content="media_id" value="{{ $blockContent['media_id'] ?? '' }}" placeholder="ID dari Media Library">
+                                </label>
+                            @endif
+
+                            @if($canColor)
+                                <label class="mb-2 block text-xs text-stone-600">Warna teks
+                                    <input class="mt-1 block h-10 w-full rounded-lg border border-stone-300 p-1" type="color" data-style="color" value="{{ preg_match('/^#[0-9a-fA-F]{6}$/', $blockStyle['color'] ?? '') ? $blockStyle['color'] : '#444444' }}">
+                                </label>
+                            @endif
+
+                            @if($canAlign)
+                                <label class="mb-2 block text-xs text-stone-600">Perataan
+                                    <select class="si-field mt-1" data-style="align">
+                                        @foreach(['left'=>'Kiri','center'=>'Tengah','right'=>'Kanan'] as $value => $label)
+                                            <option value="{{ $value }}" @selected(($blockStyle['align'] ?? 'center') === $value)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                            @endif
+
+                            @if(! $canText && ! $canMedia && ! $canColor && ! $canAlign)
+                                <p class="text-xs text-stone-400">Master mengunci seluruh pengaturan blok ini.</p>
+                            @endif
+                        </div>
+                    @endforeach
+                    @if(empty($invitation->blocks))
+                        <p class="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Template ini belum memiliki blok. Hubungi Master untuk memperbarui desain template.</p>
+                    @endif
+                </div>
+            </section>
+        </aside>
+
+        <section class="min-w-0">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div><p class="text-xs font-semibold uppercase tracking-[.2em] text-amber-700">Live template layout</p><h2 class="text-lg font-semibold">Pratinjau undangan</h2></div>
+                <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">Struktur dikunci oleh Master</span>
+            </div>
+            <div class="si-preview overflow-hidden p-5 md:p-10">
+                <div class="mx-auto max-w-3xl">
+                    @forelse(($invitation->blocks ?? []) as $block)
+                        @if($block['visible'] ?? true)
+                            @include('invitations.blocks.render', ['block' => $block, 'renderer' => $renderer])
+                        @endif
+                    @empty
+                        <div class="py-24 text-center text-stone-400">Belum ada konten template.</div>
+                    @endforelse
+                </div>
+            </div>
+        </section>
+    </main>
+</form>
+
+<script>
+(function () {
+    const initial = @json($invitation->blocks ?? []);
+    const form = document.getElementById('invitation-editor');
+    const hidden = document.getElementById('blocks-json');
+    const blocks = JSON.parse(JSON.stringify(initial));
+
+    document.querySelectorAll('[data-block-control]').forEach(function (panel) {
+        const index = Number(panel.dataset.blockControl);
+        panel.querySelectorAll('[data-content]').forEach(function (field) {
+            field.addEventListener('input', function () {
+                blocks[index].content = blocks[index].content || {};
+                blocks[index].content[field.dataset.content] = field.type === 'number'
+                    ? (field.value === '' ? null : Number(field.value))
+                    : field.value;
+            });
+        });
+        panel.querySelectorAll('[data-style]').forEach(function (field) {
+            field.addEventListener('change', function () {
+                blocks[index].style = blocks[index].style || {};
+                blocks[index].style[field.dataset.style] = field.value;
+            });
+        });
+    });
+
+    form.addEventListener('submit', function () {
+        hidden.value = JSON.stringify(blocks);
+    });
+})();
+</script>
+</body>
+</html>
