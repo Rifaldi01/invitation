@@ -64,6 +64,11 @@
  $('#redo').onclick=()=>{if(!future.length)return;history.push(JSON.stringify(schema));schema=JSON.parse(future.pop());selected=null;draw();drawInspector();};
  $$('.device').forEach(btn=>btn.addEventListener('click',()=>{$$('.device').forEach(x=>x.classList.remove('active'));btn.classList.add('active');$('#canvas-wrap').style.maxWidth=btn.dataset.width;}));
  $('#preview').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><html><head><title>Template preview</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="bg-stone-50"><main class="mx-auto max-w-3xl space-y-4 bg-white p-8">'+schema.blocks.filter(b=>b.visible).map(b=>'<section class="rounded-xl border p-5">'+preview(b)+'</section>').join('')+'</main></body></html>');w.document.close();};
+
+ const rootTypes=[['heading','Heading'],['paragraph','Rich text'],['image','Image'],['gallery','Gallery'],['audio','Music / Audio'],['video','Video'],['file','File'],['button','Button'],['quote','Quote'],['divider','Divider'],['spacer','Spacer'],['countdown','Countdown'],['html','Custom HTML']];
+ const rootPermissions=()=>{schema.settings.user_permissions=schema.settings.user_permissions||{user_can_add_section:false,user_can_delete_section:false,user_allowed_blocks:[]};return schema.settings.user_permissions;};
+ $('[data-root-permission]').forEach(el=>{const p=rootPermissions();el.checked=!!p[el.dataset.rootPermission];el.addEventListener('change',()=>{snapshot();rootPermissions()[el.dataset.rootPermission]=el.checked;});});
+ $('[data-root-allowed]').forEach(el=>{const p=rootPermissions();el.checked=(p.user_allowed_blocks||[]).includes(el.dataset.rootAllowed);el.addEventListener('change',()=>{snapshot();const list=rootPermissions().user_allowed_blocks||[];rootPermissions().user_allowed_blocks=el.checked?[...new Set([...list,el.dataset.rootAllowed])]:list.filter(x=>x!==el.dataset.rootAllowed);});});
  form.addEventListener('submit',()=>{schema.version=3;hidden.value=JSON.stringify(schema);});
  draw();drawInspector();
 })();
