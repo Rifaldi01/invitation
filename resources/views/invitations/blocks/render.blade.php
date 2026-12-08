@@ -2,7 +2,8 @@
     $type = $block['type'] ?? '';
     $content = is_array($block['content'] ?? null) ? $block['content'] : [];
     $style = is_array($block['style'] ?? null) ? $block['style'] : [];
-    $align = in_array($style['align'] ?? 'center', ['left','center','right','justify'], true) ? $style['align'] : 'center';
+    $requestedAlign = $style['align'] ?? 'center';
+    $align = in_array($requestedAlign, ['left','center','right','justify'], true) ? $requestedAlign : 'center';
     $color = is_string($style['color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $style['color']) ? $style['color'] : '#444444';
     $css = ['text-align:'.$align, 'color:'.$color];
     foreach (['background'=>'background','backgroundColor'=>'background-color','width'=>'width','maxWidth'=>'max-width','minHeight'=>'min-height','padding'=>'padding','margin'=>'margin','gap'=>'gap','borderRadius'=>'border-radius','fontSize'=>'font-size','fontWeight'=>'font-weight','lineHeight'=>'line-height','letterSpacing'=>'letter-spacing','textTransform'=>'text-transform','display'=>'display','gridTemplateColumns'=>'grid-template-columns','justifyContent'=>'justify-content','alignItems'=>'align-items'] as $key=>$property) {
