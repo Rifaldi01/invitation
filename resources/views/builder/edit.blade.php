@@ -123,7 +123,7 @@
                 <div><p class="text-xs font-semibold uppercase tracking-[.2em] text-amber-700">Live template layout</p><h2 class="text-lg font-semibold">Pratinjau undangan</h2></div>
                 <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">Struktur dikunci oleh Master</span>
             </div>
-            <div class="si-preview overflow-hidden p-5 md:p-10">
+            <div class="si-preview overflow-hidden p-5 md:p-10" id="invitation-live-preview">
                 <div class="mx-auto max-w-3xl">
                     @forelse(($invitation->blocks ?? []) as $block)
                         @if($block['visible'] ?? true)
@@ -153,15 +153,37 @@
                 blocks[index].content[field.dataset.content] = field.type === 'number'
                     ? (field.value === '' ? null : Number(field.value))
                     : field.value;
+                updateLivePreview(index);
             });
         });
         panel.querySelectorAll('[data-style]').forEach(function (field) {
             field.addEventListener('change', function () {
                 blocks[index].style = blocks[index].style || {};
                 blocks[index].style[field.dataset.style] = field.value;
+                updateLivePreview(index);
             });
         });
     });
+
+    function updateLivePreview(index) {
+        const block = blocks[index];
+        const preview = document.querySelector('[data-block-id="' + CSS.escape(String(block.id || '')) + '"]');
+        if (!preview) return;
+        const content = block.content || {};
+        const style = block.style || {};
+        preview.style.color = style.color || '';
+        preview.style.textAlign = style.align || '';
+        const heading = preview.querySelector('h1,h2,h3,h4');
+        if (heading && typeof content.text === 'string') heading.textContent = content.text;
+        const quote = preview.querySelector('blockquote');
+        if (quote && typeof content.text === 'string') quote.firstChild.textContent = '“' + content.text + '”';
+        const button = preview.querySelector('a');
+        if (button && typeof content.text === 'string') button.textContent = content.text;
+        const caption = preview.querySelector('figcaption');
+        if (caption && typeof content.caption === 'string') caption.textContent = content.caption;
+        const time = preview.querySelector('time');
+        if (time && typeof content.date === 'string') { time.textContent = content.date; time.setAttribute('datetime', content.date); }
+    }
 
     form.addEventListener('submit', function () {
         hidden.value = JSON.stringify(blocks);
