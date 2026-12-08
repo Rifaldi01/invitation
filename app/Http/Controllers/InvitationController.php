@@ -465,10 +465,13 @@ class InvitationController extends Controller
             'content' => $content,
             'style' => $style,
             'permissions' => [
-                'user_can_edit_text' => false,
-                'user_can_replace_image' => false,
+                // Komponen yang ditambahkan User tetap dapat diedit oleh pemilik undangan.
+                'user_can_edit_text' => true,
+                'user_can_replace_image' => in_array($type, ['image', 'gallery', 'audio', 'video', 'file'], true),
                 'user_can_change_color' => false,
                 'user_can_change_alignment' => false,
+                // Hak menambah/menghapus komponen berikutnya tetap dikendalikan
+                // oleh container Master yang menaungi komponen ini.
                 'user_can_add_section' => false,
                 'user_can_delete_section' => false,
                 'user_allowed_blocks' => [],
