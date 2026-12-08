@@ -1,212 +1,64 @@
 (() => {
-    const $ = (s, root = document) => root.querySelector(s);
-    const canvas = $('#block-canvas'), empty = $('#empty-canvas'), inspector = $('#block-settings');
-    const form = $('#cms-form'), schemaInput = $('#schema-json');
-    let schema = JSON.parse(JSON.stringify(window.CMS_INITIAL_SCHEMA || {version: 2, settings: {}, blocks: []}));
-    schema.settings = schema.settings && typeof schema.settings === 'object' ? schema.settings : {};
-    schema.blocks = Array.isArray(schema.blocks) ? schema.blocks : [];
-    let selected = null, history = [], future = [], sortable = null;
-    const defaults = {
-        heading: {text: 'Judul undangan', level: 'h2'},
-        paragraph: {html: '<p>Tulis deskripsi undangan di sini.</p>'},
-        image: {media_id: null, alt: 'Foto'},
-        gallery: {items: []},
-        audio: {media_id: null},
-        video: {media_id: null},
-        file: {media_id: null, label: 'Unduh file'},
-        button: {text: 'Buka detail', url: '#'},
-        quote: {text: 'Kalimat kutipan', author: ''},
-        divider: {},
-        spacer: {height: 40},
-        columns: {left: 'Kolom kiri', right: 'Kolom kanan'},
-        countdown: {label: 'Menuju hari bahagia', date: ''},
-        html: {html: '<p>Konten HTML</p>'}
-    };
-    const labels = {
-        heading: 'Heading',
-        paragraph: 'Text',
-        image: 'Image',
-        gallery: 'Gallery',
-        audio: 'Music',
-        video: 'Video',
-        file: 'File',
-        button: 'Button',
-        quote: 'Quote',
-        divider: 'Divider',
-        spacer: 'Spacer',
-        columns: 'Columns',
-        countdown: 'Countdown',
-        html: 'HTML'
-    };
-    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    }[c]));
-    const snapshot = () => {
-        history.push(JSON.stringify(schema));
-        if (history.length > 40) history.shift();
-        future = [];
-    };
-    const block = () => schema.blocks.find(x => x.id === selected);
-    const make = type => ({
-        id: crypto.randomUUID(),
-        type,
-        content: {...(defaults[type] || {})},
-        style: {align: 'center', color: '#444444'},
-        permissions: {
-            user_can_edit_text: true,
-            user_can_replace_image: true,
-            user_can_change_color: true,
-            user_can_change_alignment: true
-        },
-        visible: true
-    });
-
-    function draw() {
-        if (sortable) {
-            sortable.destroy();
-            sortable = null;
-        }
-        canvas.innerHTML = '';
-        empty.classList.toggle('hidden', schema.blocks.length > 0);
-        schema.blocks.forEach(b => {
-            const el = document.createElement('article');
-            el.className = 'cms-block rounded-xl border p-4 cursor-pointer transition ' + (b.id === selected ? 'border-rose-500 ring-2 ring-rose-100' : 'border-slate-200 hover:border-rose-300');
-            el.dataset.id = b.id;
-            const title = labels[b.type] || b.type;
-            const text = b.content?.text || b.content?.label || b.content?.caption || b.content?.html?.replace(/<[^>]*>/g, '') || (b.type === 'image' ? 'Gambar / media' : 'Blok ' + title);
-            el.innerHTML = `<div class="flex items-center justify-between gap-3"><div class="min-w-0"><div class="text-[10px] uppercase tracking-wider text-slate-400">${esc(title)} · ${b.visible ? 'Tampil' : 'Disembunyikan'}</div><div class="mt-1 truncate font-medium">${esc(text).slice(0, 140)}</div></div><span class="text-slate-400">⠿</span></div>`;
-            el.addEventListener('click', () => {
-                selected = b.id;
-                draw();
-                drawInspector();
-            });
-            canvas.appendChild(el);
-        });
-        if (window.Sortable) sortable = new Sortable(canvas, {
-            animation: 150, handle: '.cms-block', onEnd: evt => {
-                snapshot();
-                const moved = schema.blocks.splice(evt.oldIndex, 1)[0];
-                schema.blocks.splice(evt.newIndex, 0, moved);
-                draw();
-            }
-        });
-    }
-
-    function field(label, key, value, type = 'text') {
-        return `<label class="block text-xs font-medium text-slate-600">${label}<${type === 'textarea' ? 'textarea' : 'input'} data-content="${key}" ${type === 'textarea' ? 'rows="4"' : ''} class="mt-1 w-full rounded-lg border p-2 text-sm">${type === 'textarea' ? esc(value) : ''}</${type === 'textarea' ? 'textarea' : 'label'}>${type === 'textarea' ? '' : `<input data-content="${key}" type="${type}" value="${esc(value)}" class="mt-1 w-full rounded-lg border p-2 text-sm">`}</label>`;
-    }
-
-    function drawInspector() {
-        const b = block();
-        $('#settings-empty').classList.toggle('hidden', !!b);
-        inspector.classList.toggle('hidden', !b);
-        inspector.innerHTML = '';
-        if (!b) return;
-        const fields = {
-            heading: ['text'],
-            paragraph: ['html'],
-            image: ['alt', 'caption'],
-            gallery: [],
-            audio: [],
-            video: [],
-            file: ['label'],
-            button: ['text', 'url'],
-            quote: ['text', 'author'],
-            columns: ['left', 'right'],
-            countdown: ['label', 'date'],
-            html: ['html']
-        };
-        let html = `<div class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Konten · ${esc(labels[b.type] || b.type)}</div>`;
-        (fields[b.type] || []).forEach(k => {
-            const isArea = ['html', 'left', 'right'].includes(k);
-            html += `<label class="mb-3 block text-xs font-medium text-slate-600">${esc(k)}${isArea ? `<textarea data-content="${k}" rows="4" class="mt-1 w-full rounded-lg border p-2 text-sm">${esc(b.content?.[k] || '')}</textarea>` : `<input data-content="${k}" value="${esc(b.content?.[k] || '')}" class="mt-1 w-full rounded-lg border p-2 text-sm">`}</label>`;
-        });
-        if (['image', 'audio', 'video', 'file'].includes(b.type)) html += `<label class="mb-3 block text-xs">Media ID<input data-content="media_id" type="number" min="1" value="${esc(b.content?.media_id || '')}" class="mt-1 w-full rounded-lg border p-2"></label>`;
-        html += `<hr class="my-4"><div class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Tampilan</div><label class="mb-3 block text-xs">Warna<input data-style="color" type="color" value="${/^#[0-9a-f]{6}$/i.test(b.style?.color || '') ? b.style.color : '#444444'}" class="mt-1 h-10 w-full rounded border p-1"></label><label class="mb-3 block text-xs">Perataan<select data-style="align" class="mt-1 w-full rounded-lg border p-2"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option></select></label><label class="mb-3 block text-xs"><input data-visible type="checkbox" ${b.visible ? 'checked' : ''}> Tampilkan blok</label><hr class="my-4"><div class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Hak akses user</div>`;
-        const perms = [['user_can_edit_text', 'Boleh mengedit teks/konten'], ['user_can_replace_image', 'Boleh mengganti media'], ['user_can_change_color', 'Boleh mengubah warna'], ['user_can_change_alignment', 'Boleh mengubah perataan']];
-        perms.forEach(([k, l]) => html += `<label class="mb-2 flex items-center gap-2 text-xs"><input data-permission="${k}" type="checkbox" ${b.permissions?.[k] ? 'checked' : ''}>${l}</label>`);
-        html += `<div class="mt-5 grid grid-cols-2 gap-2"><button type="button" id="duplicate-block" class="rounded-lg border p-2 text-xs">Duplikasi</button><button type="button" id="delete-block" class="rounded-lg bg-rose-600 p-2 text-xs text-white">Hapus blok</button></div>`;
-        inspector.innerHTML = html;
-        const align = $('[data-style="align"]', inspector);
-        align.value = b.style?.align || 'center';
-        inspector.querySelectorAll('[data-content]').forEach(el => el.addEventListener('input', () => {
-            snapshot();
-            b.content = b.content || {};
-            b.content[el.dataset.content] = el.type === 'number' ? (el.value ? Number(el.value) : null) : el.value;
-            draw();
-        }));
-        inspector.querySelectorAll('[data-style]').forEach(el => el.addEventListener('change', () => {
-            snapshot();
-            b.style = b.style || {};
-            b.style[el.dataset.style] = el.value;
-        }));
-        $('[data-visible]', inspector).addEventListener('change', e => {
-            snapshot();
-            b.visible = e.target.checked;
-            draw();
-            drawInspector();
-        });
-        inspector.querySelectorAll('[data-permission]').forEach(el => el.addEventListener('change', () => {
-            snapshot();
-            b.permissions = b.permissions || {};
-            b.permissions[el.dataset.permission] = el.checked;
-        }));
-        $('#duplicate-block').onclick = () => {
-            snapshot();
-            const copy = JSON.parse(JSON.stringify(b));
-            copy.id = crypto.randomUUID();
-            schema.blocks.splice(schema.blocks.indexOf(b) + 1, 0, copy);
-            selected = copy.id;
-            draw();
-            drawInspector();
-        };
-        $('#delete-block').onclick = () => {
-            if (!confirm('Hapus blok ini?')) return;
-            snapshot();
-            schema.blocks = schema.blocks.filter(x => x.id !== b.id);
-            selected = null;
-            draw();
-            drawInspector();
-        };
-    }
-
-    document.querySelectorAll('.block-add').forEach(btn => btn.addEventListener('click', () => {
-        snapshot();
-        const b = make(btn.dataset.type);
-        schema.blocks.push(b);
-        selected = b.id;
-        draw();
-        drawInspector();
-    }));
-    $('#undo').onclick = () => {
-        if (!history.length) return;
-        future.push(JSON.stringify(schema));
-        schema = JSON.parse(history.pop());
-        selected = null;
-        draw();
-        drawInspector();
-    };
-    $('#redo').onclick = () => {
-        if (!future.length) return;
-        history.push(JSON.stringify(schema));
-        schema = JSON.parse(future.pop());
-        selected = null;
-        draw();
-        drawInspector();
-    };
-    $('#preview').onclick = () => {
-        const w = window.open('', '_blank');
-        if (!w) return;
-        w.document.write('<!doctype html><html><head><title>Preview template</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="bg-stone-50"><main class="mx-auto max-w-3xl space-y-8 p-8">' + schema.blocks.filter(b => b.visible).map(b => `<section style="text-align:${esc(b.style?.align || 'center')};color:${esc(b.style?.color || '#444444')}" class="rounded-xl bg-white p-6">${b.type === 'heading' ? `<h2 class="font-serif text-4xl">${esc(b.content?.text)}</h2>` : b.type === 'paragraph' || b.type === 'html' ? `<div>${esc((b.content?.html || '').replace(/<[^>]*>/g, ''))}</div>` : b.type === 'quote' ? `<blockquote>${esc(b.content?.text)}</blockquote>` : b.type === 'divider' ? '<hr>' : `<div>${esc(b.content?.text || b.content?.label || labels[b.type])}</div>`}</section>`).join('') + '</main></body></html>');
-        w.document.close();
-    };
-    form.addEventListener('submit', () => {
-        schema.version = 2;
-        schemaInput.value = JSON.stringify(schema);
-    });
-    draw();
+ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+ const canvas=$('#block-canvas'), empty=$('#empty-canvas'), inspector=$('#block-settings'), form=$('#cms-form'), hidden=$('#schema-json');
+ let schema=JSON.parse(JSON.stringify(window.CMS_INITIAL_SCHEMA||{version:3,settings:{},blocks:[]}));
+ schema.settings=schema.settings||{}; schema.blocks=Array.isArray(schema.blocks)?schema.blocks:[];
+ let selected=null,history=[],future=[],sortables=[];
+ const containers=['section','container','row','column','card','columns'];
+ const labels={section:'Section',container:'Container',row:'Row / Grid',column:'Column',card:'Card',columns:'Columns',heading:'Heading',paragraph:'Rich Text',image:'Image',gallery:'Gallery',audio:'Audio',video:'Video',file:'File',button:'Button',quote:'Quote',divider:'Divider',spacer:'Spacer',countdown:'Countdown',html:'Custom HTML'};
+ const defaults={section:{label:'New Section'},container:{label:'Container'},row:{columns:2},column:{label:'Column'},card:{label:'Card'},columns:{columns:2},heading:{text:'The Wedding Of',level:'h2'},paragraph:{html:'<p>Tulis deskripsi undangan di sini.</p>'},image:{media_id:null,alt:'Foto pasangan'},gallery:{items:[]},audio:{media_id:null},video:{media_id:null},file:{media_id:null,label:'Unduh file'},button:{text:'Buka undangan',url:'#'},quote:{text:'Kalimat kutipan',author:''},divider:{},spacer:{height:40},countdown:{label:'Menuju hari bahagia',date:''},html:{html:'<p>Konten HTML</p>'}};
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const uid=()=>crypto.randomUUID?crypto.randomUUID():'b-'+Date.now()+'-'+Math.random().toString(16).slice(2);
+ const snapshot=()=>{history.push(JSON.stringify(schema));if(history.length>50)history.shift();future=[];};
+ const make=type=>({id:uid(),type,content:{...(defaults[type]||{})},style:{align:'center'},permissions:{user_can_edit_text:true,user_can_replace_image:true,user_can_change_color:true,user_can_change_alignment:true,user_can_add_section:false,user_can_delete_section:false},visible:true,children:[]});
+ function find(id,list=schema.blocks,parent=null){for(const b of list){if(b.id===id)return {block:b,list,parent};const f=find(id,b.children||[],b);if(f)return f;}return null;}
+ function preview(b){const c=b.content||{},s=b.style||{};const css=['text-align:'+esc(s.align||'center'),'color:'+esc(s.color||'#374151')];['background','backgroundColor','padding','margin','gap','borderRadius','fontSize','fontWeight','lineHeight','letterSpacing','width','maxWidth','minHeight'].forEach(k=>{if(s[k])css.push(({backgroundColor:'background-color',borderRadius:'border-radius',fontSize:'font-size',fontWeight:'font-weight',lineHeight:'line-height',letterSpacing:'letter-spacing',maxWidth:'max-width',minHeight:'min-height'}[k]||k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()))+':'+esc(s[k]));});
+ let body='';
+ if(b.type==='heading')body='<div class="font-serif text-3xl">'+esc(c.text)+'</div>';
+ else if(b.type==='paragraph'||b.type==='html')body='<div>'+esc((c.html||'').replace(/<[^>]*>/g,' '))+'</div>';
+ else if(b.type==='image')body='<div class="rounded-lg bg-stone-100 p-8 text-stone-400">▧ '+esc(c.alt||'Image')+'</div>';
+ else if(b.type==='button')body='<span class="inline-block rounded-full bg-emerald-800 px-5 py-2 text-white">'+esc(c.text||'Button')+'</span>';
+ else if(b.type==='divider')body='<hr>';
+ else if(b.type==='spacer')body='<div style="height:'+Math.min(200,Number(c.height)||40)+'px"></div>';
+ else if(b.type==='quote')body='<blockquote class="italic">“'+esc(c.text)+'”</blockquote>';
+ else if(b.type==='countdown')body='<div>◷ '+esc(c.label||'Countdown')+'</div>';
+ else body='<div class="text-sm text-slate-500">'+esc(labels[b.type]||b.type)+(c.label?' · '+esc(c.label):'')+'</div>';
+ const child=(b.children||[]).map(x=>renderBlock(x)).join('');
+ const layout=['row','columns'].includes(b.type)?'display:grid;grid-template-columns:repeat('+Math.max(1,Math.min(4,Number(c.columns)||2))+',minmax(0,1fr));gap:12px;':'';
+ return body+((containers.includes(b.type))?'<div class="cms-nested" style="'+layout+'">'+(child||'<span class="text-xs text-slate-400">Container kosong — tambahkan blok di dalamnya</span>')+'</div>':'');
+ }
+ function renderBlock(b){const active=b.id===selected;return '<article class="cms-block '+(active?'is-selected':'')+'" data-id="'+esc(b.id)+'"><div class="cms-block-head"><span><b>'+esc(labels[b.type]||b.type)+'</b><small> '+(b.visible?'Visible':'Hidden')+'</small></span><span class="cms-actions"><button type="button" data-action="up" title="Move up">↑</button><button type="button" data-action="down" title="Move down">↓</button><button type="button" data-action="select">⚙</button></span></div><div class="cms-block-preview" style="'+(b.visible?'':'opacity:.35;')+'">'+preview(b)+'</div>'+(containers.includes(b.type)?'<div class="cms-child-tools"><button type="button" data-action="add-child">＋ Add inside</button><span>'+((b.children||[]).length)+' child blocks</span></div>':'')+'</article>';}
+ function destroySortables(){sortables.forEach(x=>x.destroy());sortables=[];}
+ function draw(){destroySortables();canvas.innerHTML=schema.blocks.map(renderBlock).join('');empty.classList.toggle('hidden',schema.blocks.length>0);$$('.cms-block',canvas).forEach(el=>{el.addEventListener('click',e=>{const action=e.target.closest('[data-action]')?.dataset.action;if(action==='add-child'){e.stopPropagation();const id=el.dataset.id;const f=find(id);if(!f)return;if(!containers.includes(f.block.type)){alert('Pilih container terlebih dahulu.');return;}snapshot();const b=make('heading');f.block.children=f.block.children||[];f.block.children.push(b);selected=b.id;draw();drawInspector();return;}if(action==='up'||action==='down'){e.stopPropagation();move(el.dataset.id,action==='up'?-1:1);return;}if(action==='select')e.stopPropagation();selected=el.dataset.id;draw();drawInspector();});});
+ if(window.Sortable){const attach=(node,list)=>{const s=new Sortable(node,{group:{name:'cms-'+(list===schema.blocks?'root':'nested'),pull:false,put:false},animation:150,handle:'.cms-block-head',onEnd:e=>{if(e.oldIndex===e.newIndex)return; snapshot();const item=list.splice(e.oldIndex,1)[0];list.splice(e.newIndex,0,item);draw();}});sortables.push(s);};attach(canvas,schema.blocks);}
+ }
+ function move(id,delta){const f=find(id);if(!f)return;const i=f.list.indexOf(f.block),j=i+delta;if(j<0||j>=f.list.length)return;snapshot();f.list.splice(i,1);f.list.splice(j,0,f.block);draw();}
+ function input(label,key,value,type='text',scope='content'){return '<label class="cms-label">'+label+'<input class="cms-input" data-'+scope+'="'+key+'" type="'+type+'" value="'+esc(value??'')+'"></label>';}
+ function select(label,key,value,opts,scope='content'){return '<label class="cms-label">'+label+'<select class="cms-input" data-'+scope+'="'+key+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>';}
+ function drawInspector(){const f=selected?find(selected):null;$('#settings-empty').classList.toggle('hidden',!!f);inspector.classList.toggle('hidden',!f);inspector.innerHTML='';if(!f)return;const b=f.block,c=b.content||{},s=b.style||{},p=b.permissions||{};let h='<div class="cms-inspector-title">'+esc(labels[b.type]||b.type)+'</div>';
+ const keys={heading:['text','level'],paragraph:['html'],section:['label'],container:['label'],row:['columns'],column:['label'],card:['label'],columns:['columns'],image:['alt','caption','media_id'],gallery:[],audio:['media_id'],video:['media_id'],file:['label','media_id'],button:['text','url'],quote:['text','author'],countdown:['label','date'],spacer:['height'],html:['html']};
+ (keys[b.type]||[]).forEach(k=>{if(k==='level'){h+=select('Heading level',k,c[k]||'h2',[['h1','H1'],['h2','H2'],['h3','H3'],['h4','H4']]);return;}if(k==='html'){h+='<label class="cms-label">HTML / Rich text<textarea class="cms-input" rows="5" data-content="'+k+'">'+esc(c[k]||'')+'</textarea></label>';return;}h+=input(k.replace(/_/g,' '),k,c[k],k==='media_id'||k==='columns'||k==='height'?'number':'text');});
+ h+='<div class="cms-inspector-title">Style & Layout</div>';
+ h+=input('Text color','color',s.color||'#374151','color','style')+input('Background color','backgroundColor',s.backgroundColor||'#ffffff','color','style');
+ h+=select('Text alignment','align',s.align||'center',[['left','Left'],['center','Center'],['right','Right'],['justify','Justify']],'style');
+ ['padding','margin','gap','width','maxWidth','minHeight','borderRadius','fontSize','fontWeight','lineHeight','letterSpacing'].forEach(k=>h+=input(k,s[k]||'', 'text','style'));
+ h+='<label class="cms-check"><input type="checkbox" data-visible '+(b.visible?'checked':'')+'> Visible on invitation</label>';
+ h+='<div class="cms-inspector-title">User permissions</div>';
+ [['user_can_edit_text','Edit content'],['user_can_replace_image','Replace media'],['user_can_change_color','Change color'],['user_can_change_alignment','Change alignment'],['user_can_add_section','Add child section'],['user_can_delete_section','Delete section']].forEach(([k,l])=>h+='<label class="cms-check"><input type="checkbox" data-permission="'+k+'" '+(p[k]?'checked':'')+'> '+l+'</label>');
+ h+='<div class="grid grid-cols-2 gap-2 pt-3"><button type="button" id="duplicate-block" class="toolbar-button text-slate-800">Duplicate</button><button type="button" id="delete-block" class="rounded-lg bg-rose-600 p-2 text-xs text-white">Delete</button></div>';inspector.innerHTML=h;
+ $$('[data-content]',inspector).forEach(el=>el.addEventListener('input',()=>{snapshot();b.content=b.content||{};b.content[el.dataset.content]=el.type==='number'?(el.value===''?null:Number(el.value)):el.value;draw();}));
+ $$('[data-style]',inspector).forEach(el=>el.addEventListener('input',()=>{snapshot();b.style=b.style||{};b.style[el.dataset.style]=el.value;draw();}));
+ $$('[data-permission]',inspector).forEach(el=>el.addEventListener('change',()=>{snapshot();b.permissions=b.permissions||{};b.permissions[el.dataset.permission]=el.checked;}));
+ $('[data-visible]',inspector).addEventListener('change',e=>{snapshot();b.visible=e.target.checked;draw();drawInspector();});
+ $('#duplicate-block').onclick=()=>{snapshot();const copy=JSON.parse(JSON.stringify(b));copy.id=uid();f.list.splice(f.list.indexOf(b)+1,0,copy);selected=copy.id;draw();drawInspector();};
+ $('#delete-block').onclick=()=>{if(!confirm('Hapus blok ini?'))return;snapshot();f.list.splice(f.list.indexOf(b),1);selected=null;draw();drawInspector();};
+ }
+ $$('.block-add').forEach(btn=>btn.addEventListener('click',()=>{snapshot();const b=make(btn.dataset.type);schema.blocks.push(b);selected=b.id;draw();drawInspector();}));
+ $('#block-search').addEventListener('input',e=>$$('.block-add').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase())));
+ $('#undo').onclick=()=>{if(!history.length)return;future.push(JSON.stringify(schema));schema=JSON.parse(history.pop());selected=null;draw();drawInspector();};
+ $('#redo').onclick=()=>{if(!future.length)return;history.push(JSON.stringify(schema));schema=JSON.parse(future.pop());selected=null;draw();drawInspector();};
+ $$('.device').forEach(btn=>btn.addEventListener('click',()=>{$$('.device').forEach(x=>x.classList.remove('active'));btn.classList.add('active');$('#canvas-wrap').style.maxWidth=btn.dataset.width;}));
+ $('#preview').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><html><head><title>Template preview</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="bg-stone-50"><main class="mx-auto max-w-3xl space-y-4 bg-white p-8">'+schema.blocks.filter(b=>b.visible).map(b=>'<section class="rounded-xl border p-5">'+preview(b)+'</section>').join('')+'</main></body></html>');w.document.close();};
+ form.addEventListener('submit',()=>{schema.version=3;hidden.value=JSON.stringify(schema);});
+ draw();drawInspector();
 })();
