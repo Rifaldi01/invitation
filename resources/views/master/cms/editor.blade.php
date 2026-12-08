@@ -27,6 +27,18 @@
  </main>
  <aside class="cms-inspector">
   <h2 class="mb-4 font-bold">Block Inspector</h2><div id="settings-empty" class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Pilih elemen pada canvas untuk mengatur konten, style, layout, dan izin User.</div><div id="block-settings" class="hidden space-y-4"></div>
+  <section class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+   <h3 class="font-bold text-emerald-950">Hak Akses User — Template</h3>
+   <p class="mt-1 text-xs leading-5 text-emerald-800">Atur izin untuk menambahkan komponen pada level utama undangan. Izin tiap Section/Container diatur saat blok dipilih di canvas.</p>
+   <label class="cms-check"><input type="checkbox" data-root-permission="user_can_add_section"> User boleh menambahkan komponen utama</label>
+   <label class="cms-check"><input type="checkbox" data-root-permission="user_can_delete_section"> User boleh menghapus komponen utama</label>
+   <div class="mt-3 text-[11px] font-bold text-emerald-900">Komponen yang boleh ditambahkan</div>
+   <div class="mt-2 grid grid-cols-2 gap-1">
+    @foreach([['heading','Heading'],['paragraph','Rich text'],['image','Image'],['gallery','Gallery'],['audio','Music / Audio'],['video','Video'],['file','File'],['button','Button'],['quote','Quote'],['divider','Divider'],['spacer','Spacer'],['countdown','Countdown'],['html','Custom HTML']] as $type)
+      <label class="cms-check"><input type="checkbox" data-root-allowed="{{ $type[0] }}"> {{ $type[1] }}</label>
+    @endforeach
+   </div>
+  </section>
   <hr class="my-5"><h3 class="mb-3 font-bold">Template Settings</h3>
   <label class="cms-label">Nama template<input name="name" required maxlength="100" value="{{ old('name',$template->name) }}" class="cms-input"></label>
   <label class="cms-label">Kategori<select name="category" class="cms-input">@foreach(['classic','modern','floral','minimalist','luxury'] as $cat)<option value="{{ $cat }}" @selected(old('category',$template->category)===$cat)>{{ ucfirst($cat) }}</option>@endforeach</select></label>
