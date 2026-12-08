@@ -1,390 +1,79 @@
-
 @php
     $type = $block['type'] ?? '';
-
-    $content = is_array($block['content'] ?? null)
-        ? $block['content']
-        : [];
-
-    $style = is_array($block['style'] ?? null)
-        ? $block['style']
-        : [];
-
-    /*
-    |--------------------------------------------------------------------------
-    | Alignment
-    |--------------------------------------------------------------------------
-    */
-    $requestedAlign = $style['align'] ?? 'center';
-
-    $align = in_array(
-        $requestedAlign,
-        ['left', 'center', 'right'],
-        true
-    ) ? $requestedAlign : 'center';
-
-    /*
-    |--------------------------------------------------------------------------
-    | Text Color
-    |--------------------------------------------------------------------------
-    */
-    $requestedColor = $style['color'] ?? '#444444';
-
-    $color = is_string($requestedColor)
-        && preg_match('/^#[0-9a-fA-F]{6}$/', $requestedColor)
-            ? $requestedColor
-            : '#444444';
-
-    /*
-    |--------------------------------------------------------------------------
-    | Media URL
-    |--------------------------------------------------------------------------
-    */
-    $mediaId = isset($content['media_id'])
-        ? (int) $content['media_id']
-        : null;
-
-    $mediaUrl = $renderer->mediaUrl($mediaId)
-        ?: ($content['url'] ?? null);
-
-    /*
-    |--------------------------------------------------------------------------
-    | Validate Media URL
-    |--------------------------------------------------------------------------
-    */
-    if (!is_string($mediaUrl) || trim($mediaUrl) === '') {
-        $mediaUrl = null;
+    $content = is_array($block['content'] ?? null) ? $block['content'] : [];
+    $style = is_array($block['style'] ?? null) ? $block['style'] : [];
+    $align = in_array($style['align'] ?? 'center', ['left','center','right','justify'], true) ? $style['align'] : 'center';
+    $color = is_string($style['color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $style['color']) ? $style['color'] : '#444444';
+    $css = ['text-align:'.$align, 'color:'.$color];
+    foreach (['background'=>'background','backgroundColor'=>'background-color','width'=>'width','maxWidth'=>'max-width','minHeight'=>'min-height','padding'=>'padding','margin'=>'margin','gap'=>'gap','borderRadius'=>'border-radius','fontSize'=>'font-size','fontWeight'=>'font-weight','lineHeight'=>'line-height','letterSpacing'=>'letter-spacing','textTransform'=>'text-transform','display'=>'display','gridTemplateColumns'=>'grid-template-columns','justifyContent'=>'justify-content','alignItems'=>'align-items'] as $key=>$property) {
+        if (isset($style[$key]) && is_string($style[$key]) && !preg_match('/[<>;{}]/', $style[$key])) $css[] = $property.':'.$style[$key];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Gallery Items
-    |--------------------------------------------------------------------------
-    */
-    $galleryItems = is_array($content['items'] ?? null)
-        ? $content['items']
-        : [];
+    $inlineStyle = implode(';', $css);
+    $mediaId = isset($content['media_id']) ? (int) $content['media_id'] : null;
+    $mediaUrl = $renderer->mediaUrl($mediaId) ?: ($content['url'] ?? null);
+    if (!is_string($mediaUrl) || trim($mediaUrl) === '') $mediaUrl = null;
+    $galleryItems = is_array($content['items'] ?? null) ? $content['items'] : [];
+    $children = is_array($block['children'] ?? null) ? $block['children'] : [];
 @endphp
-
-<section
-    class="border-t border-rose-100 py-10"
-    style="text-align: {{ $align }}; color: {{ $color }};"
->
+<section class="si-render-block si-block-{{ $type }}" style="{{ $inlineStyle }}">
     @switch($type)
-
-        {{-- =========================================================
-             HEADING
-        ========================================================== --}}
-        @case('heading')
-
-            @php
-                $requestedLevel = $content['level'] ?? 'h2';
-
-                $level = in_array(
-                    $requestedLevel,
-                    ['h1', 'h2', 'h3', 'h4'],
-                    true
-                ) ? $requestedLevel : 'h2';
-
-                $headingText = $content['text'] ?? '';
-            @endphp
-
-            @if($level === 'h1')
-                <h1 class="font-serif text-4xl md:text-5xl">
-                    {{ $headingText }}
-                </h1>
-            @elseif($level === 'h3')
-                <h3 class="font-serif text-2xl">
-                    {{ $headingText }}
-                </h3>
-            @elseif($level === 'h4')
-                <h4 class="font-serif text-xl">
-                    {{ $headingText }}
-                </h4>
-            @else
-                <h2 class="font-serif text-3xl md:text-4xl">
-                    {{ $headingText }}
-                </h2>
-            @endif
-
-            @break
-
-
-            {{-- =========================================================
-                 PARAGRAPH
-            ========================================================== --}}
-        @case('paragraph')
-
-            <div class="prose mx-auto max-w-none leading-8">
-                {!! $renderer->safeHtml($content['html'] ?? '') !!}
-            </div>
-
-            @break
-
-
-            {{-- =========================================================
-                 IMAGE
-            ========================================================== --}}
-        @case('image')
-
-            @if($mediaUrl)
-                <figure>
-                    <img
-                        src="{{ $mediaUrl }}"
-                        alt="{{ $content['alt'] ?? '' }}"
-                        loading="lazy"
-                        class="mx-auto max-h-[650px] rounded-2xl object-cover"
-                    >
-
-                    @if(!empty($content['caption']))
-                        <figcaption class="mt-2 text-sm text-stone-500">
-                            {{ $content['caption'] }}
-                        </figcaption>
-                    @endif
-                </figure>
-            @endif
-
-            @break
-
-
-            {{-- =========================================================
-                 AUDIO
-            ========================================================== --}}
-        @case('audio')
-
-            @if($mediaUrl)
-                <audio
-                    controls
-                    preload="none"
-                    class="mx-auto w-full max-w-md"
-                    @if(!empty($content['loop'])) loop @endif
-                >
-                    <source src="{{ $mediaUrl }}">
-                    Browser Anda tidak mendukung pemutar audio.
-                </audio>
-            @endif
-
-            @break
-
-
-            {{-- =========================================================
-                 VIDEO
-            ========================================================== --}}
-        @case('video')
-
-            @if($mediaUrl)
-                <video
-                    controls
-                    playsinline
-                    preload="metadata"
-                    class="mx-auto max-h-[550px] w-full rounded-2xl"
-                >
-                    <source src="{{ $mediaUrl }}">
-                    Browser Anda tidak mendukung pemutar video.
-                </video>
-            @endif
-
-            @break
-
-
-            {{-- =========================================================
-                 FILE / DOCUMENT
-            ========================================================== --}}
-        @case('file')
-
-            @if($mediaUrl)
-                <a
-                    href="{{ $mediaUrl }}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex rounded-full bg-rose-700 px-6 py-3 text-white"
-                >
-                    {{ $content['label'] ?? 'Unduh file' }}
-                </a>
-            @endif
-
-            @break
-
-
-            {{-- =========================================================
-                 BUTTON
-            ========================================================== --}}
-        @case('button')
-
-            @php
-                $requestedButtonUrl = $content['url'] ?? '#';
-
-                $buttonUrl = is_string($requestedButtonUrl)
-                    && filter_var($requestedButtonUrl, FILTER_VALIDATE_URL)
-                        ? $requestedButtonUrl
-                        : '#';
-            @endphp
-
-            <a
-                href="{{ $buttonUrl }}"
-                @if($buttonUrl !== '#')
-                    target="_blank"
-                rel="noopener noreferrer"
-                @endif
-                class="inline-flex rounded-full bg-rose-700 px-6 py-3 text-white"
-            >
-                {{ $content['text'] ?? 'Selengkapnya' }}
-            </a>
-
-            @break
-
-
-            {{-- =========================================================
-                 QUOTE
-            ========================================================== --}}
-        @case('quote')
-
-            <blockquote class="mx-auto max-w-xl border-l-4 border-rose-300 pl-5 text-left text-xl italic">
-                “{{ $content['text'] ?? '' }}”
-
-                @if(!empty($content['author']))
-                    <footer class="mt-2 text-sm not-italic text-stone-500">
-                        {{ $content['author'] }}
-                    </footer>
-                @endif
-            </blockquote>
-
-            @break
-
-
-            {{-- =========================================================
-                 DIVIDER
-            ========================================================== --}}
-        @case('divider')
-
-            <hr class="mx-auto max-w-xs border-rose-200">
-
-            @break
-
-
-            {{-- =========================================================
-                 SPACER
-            ========================================================== --}}
-        @case('spacer')
-
-            @php
-                $requestedHeight = (int) ($content['height'] ?? 40);
-
-                $spacerHeight = min(
-                    300,
-                    max(0, $requestedHeight)
-                );
-            @endphp
-
-            <div
-                aria-hidden="true"
-                style="height: {{ $spacerHeight }}px;"
-            ></div>
-
-            @break
-
-
-            {{-- =========================================================
-                 COUNTDOWN
-            ========================================================== --}}
-        @case('countdown')
-
-            <div>
-                <p class="font-serif text-2xl">
-                    {{ $content['label'] ?? 'Menuju hari bahagia' }}
-                </p>
-
-                @if(!empty($content['date']))
-                    <time datetime="{{ $content['date'] }}">
-                        {{ $content['date'] }}
-                    </time>
-                @endif
-            </div>
-
-            @break
-
-
-            {{-- =========================================================
-                 CUSTOM HTML
-            ========================================================== --}}
-        @case('html')
-
-            <div class="prose mx-auto">
-                {!! $renderer->safeHtml($content['html'] ?? '') !!}
-            </div>
-
-            @break
-
-
-            {{-- =========================================================
-                 GALLERY
-            ========================================================== --}}
-        @case('gallery')
-
-            <div class="mx-auto grid max-w-2xl grid-cols-2 gap-3">
-
-                @foreach($galleryItems as $galleryItem)
-
-                    @php
-                        $galleryItem = is_array($galleryItem)
-                            ? $galleryItem
-                            : [];
-
-                        $galleryMediaId = isset($galleryItem['media_id'])
-                            ? (int) $galleryItem['media_id']
-                            : null;
-
-                        $galleryUrl = $renderer->mediaUrl($galleryMediaId)
-                            ?: ($galleryItem['url'] ?? null);
-
-                        if (!is_string($galleryUrl) || trim($galleryUrl) === '') {
-                            $galleryUrl = null;
-                        }
-                    @endphp
-
-                    @if($galleryUrl)
-                        <img
-                            src="{{ $galleryUrl }}"
-                            alt="{{ $galleryItem['alt'] ?? '' }}"
-                            loading="lazy"
-                            class="h-48 w-full rounded-xl object-cover"
-                        >
-                    @endif
-
-                @endforeach
-
-            </div>
-
-            @break
-
-
-            {{-- =========================================================
-                 COLUMNS
-            ========================================================== --}}
+        @case('section')
+        @case('container')
+        @case('row')
+        @case('column')
+        @case('card')
         @case('columns')
-
-            <div class="mx-auto grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
-
-                <div>
-                    {{ $content['left'] ?? '' }}
-                </div>
-
-                <div>
-                    {{ $content['right'] ?? '' }}
-                </div>
-
+            <div class="si-block-inner" style="{{ in_array($type, ['row','columns'], true) ? 'display:grid;grid-template-columns:repeat('.max(1,min(4,(int)($content['columns'] ?? 2))).',minmax(0,1fr));gap:1rem;' : '' }}">
+                @foreach($children as $child)
+                    @if($child['visible'] ?? true)
+                        @include('invitations.blocks.render', ['block' => $child, 'renderer' => $renderer])
+                    @endif
+                @endforeach
+                @if(empty($children) && in_array($type, ['section','container','row','column','card'], true))
+                    <div class="text-sm text-stone-400">{{ $content['label'] ?? ucfirst($type).' container' }}</div>
+                @endif
             </div>
-
             @break
-
-
-            {{-- =========================================================
-                 UNKNOWN BLOCK
-            ========================================================== --}}
-        @default
-
-            {{-- Block tidak dikenali tidak ditampilkan --}}
-
+        @case('heading')
+            @php $level = in_array($content['level'] ?? 'h2', ['h1','h2','h3','h4'], true) ? $content['level'] : 'h2'; @endphp
+            <{{ $level }} class="font-serif {{ $level === 'h1' ? 'text-4xl md:text-5xl' : ($level === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl') }}">{{ $content['text'] ?? '' }}</{{ $level }}>
+            @break
+        @case('paragraph')
+            <div class="prose mx-auto max-w-none leading-8">{!! $renderer->safeHtml($content['html'] ?? '') !!}</div>
+            @break
+        @case('image')
+            @if($mediaUrl)<figure><img src="{{ $mediaUrl }}" alt="{{ $content['alt'] ?? '' }}" loading="lazy" class="mx-auto max-h-[650px] rounded-2xl object-cover">@if(!empty($content['caption']))<figcaption class="mt-2 text-sm text-stone-500">{{ $content['caption'] }}</figcaption>@endif</figure>@endif
+            @break
+        @case('audio')
+            @if($mediaUrl)<audio controls preload="none" class="mx-auto w-full max-w-md" @if(!empty($content['loop'])) loop @endif><source src="{{ $mediaUrl }}">Browser Anda tidak mendukung pemutar audio.</audio>@endif
+            @break
+        @case('video')
+            @if($mediaUrl)<video controls playsinline preload="metadata" class="mx-auto max-h-[550px] w-full rounded-2xl"><source src="{{ $mediaUrl }}">Browser Anda tidak mendukung pemutar video.</video>@endif
+            @break
+        @case('file')
+            @if($mediaUrl)<a href="{{ $mediaUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-full bg-emerald-800 px-6 py-3 text-white">{{ $content['label'] ?? 'Unduh file' }}</a>@endif
+            @break
+        @case('button')
+            @php $buttonUrl = is_string($content['url'] ?? null) && filter_var($content['url'], FILTER_VALIDATE_URL) ? $content['url'] : '#'; @endphp
+            <a href="{{ $buttonUrl }}" @if($buttonUrl !== '#') target="_blank" rel="noopener noreferrer" @endif class="inline-flex rounded-full bg-emerald-800 px-6 py-3 text-white">{{ $content['text'] ?? 'Selengkapnya' }}</a>
+            @break
+        @case('quote')
+            <blockquote class="mx-auto max-w-xl border-l-4 border-amber-300 pl-5 text-left text-xl italic">“{{ $content['text'] ?? '' }}”@if(!empty($content['author']))<footer class="mt-2 text-sm not-italic text-stone-500">{{ $content['author'] }}</footer>@endif</blockquote>
+            @break
+        @case('divider')
+            <hr class="mx-auto max-w-xs border-stone-200">
+            @break
+        @case('spacer')
+            <div aria-hidden="true" style="height:{{ min(300,max(0,(int)($content['height'] ?? 40))) }}px"></div>
+            @break
+        @case('countdown')
+            <div><p class="font-serif text-2xl">{{ $content['label'] ?? 'Menuju hari bahagia' }}</p>@if(!empty($content['date']))<time datetime="{{ $content['date'] }}">{{ $content['date'] }}</time>@endif</div>
+            @break
+        @case('html')
+            <div class="prose mx-auto">{!! $renderer->safeHtml($content['html'] ?? '') !!}</div>
+            @break
+        @case('gallery')
+            <div class="mx-auto grid max-w-2xl grid-cols-2 gap-3">@foreach($galleryItems as $item)@php $item = is_array($item) ? $item : []; $url = $renderer->mediaUrl(isset($item['media_id']) ? (int)$item['media_id'] : null) ?: ($item['url'] ?? null); @endphp @if(is_string($url) && trim($url) !== '')<img src="{{ $url }}" alt="{{ $item['alt'] ?? '' }}" loading="lazy" class="h-48 w-full rounded-xl object-cover">@endif @endforeach</div>
+            @break
     @endswitch
-
 </section>
