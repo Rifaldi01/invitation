@@ -152,7 +152,12 @@ class InvitationController extends Controller
             'file' => ['file'],
         };
 
-        if (! $this->canUploadPurpose(is_array($invitation->blocks) ? $invitation->blocks : [], $allowedBlockTypes, $purpose)) {
+        $rootPermissions = data_get($invitation->template_snapshot, 'schema.settings.user_permissions', []);
+        $rootCanAddMedia = is_array($rootPermissions)
+            && ($rootPermissions['user_can_add_section'] ?? false) === true
+            && count(array_intersect(is_array($rootPermissions['user_allowed_blocks'] ?? null) ? $rootPermissions['user_allowed_blocks'] : [], $allowedBlockTypes)) > 0;
+
+        if (! $rootCanAddMedia && ! $this->canUploadPurpose(is_array($invitation->blocks) ? $invitation->blocks : [], $allowedBlockTypes, $purpose)) {
             abort(403, 'Master belum mengizinkan penambahan atau penggantian media jenis ini.');
         }
 
