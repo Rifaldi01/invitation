@@ -15,7 +15,7 @@
     $galleryItems = is_array($content['items'] ?? null) ? $content['items'] : [];
     $children = is_array($block['children'] ?? null) ? $block['children'] : [];
 @endphp
-<section class="si-render-block si-block-{{ $type }}" style="{{ $inlineStyle }}">
+<section class="si-render-block si-block-{{ $type }}" data-block-id="{{ $block['id'] ?? '' }}" style="{{ $inlineStyle }}">
     @switch($type)
         @case('section')
         @case('container')
