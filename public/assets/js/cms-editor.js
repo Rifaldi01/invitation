@@ -52,8 +52,8 @@
  h+='<div class="grid grid-cols-2 gap-2 pt-3"><button type="button" id="duplicate-block" class="toolbar-button text-slate-800">Duplicate</button><button type="button" id="delete-block" class="rounded-lg bg-rose-600 p-2 text-xs text-white">Delete</button></div>';inspector.innerHTML=h;
  $$('[data-content]',inspector).forEach(el=>el.addEventListener('input',()=>{snapshot();b.content=b.content||{};b.content[el.dataset.content]=el.type==='number'?(el.value===''?null:Number(el.value)):el.value;draw();}));
  $$('[data-style]',inspector).forEach(el=>el.addEventListener('input',()=>{snapshot();b.style=b.style||{};b.style[el.dataset.style]=el.value;draw();}));
- $('[data-permission]',inspector).forEach(el=>el.addEventListener('change',()=>{snapshot();b.permissions=b.permissions||{};b.permissions[el.dataset.permission]=el.checked;}));
- $('[data-allowed-block]',inspector).forEach(el=>el.addEventListener('change',()=>{snapshot();b.permissions=b.permissions||{};const list=Array.isArray(b.permissions.user_allowed_blocks)?b.permissions.user_allowed_blocks:[];b.permissions.user_allowed_blocks=el.checked?[...new Set([...list,el.dataset.allowedBlock])]:list.filter(x=>x!==el.dataset.allowedBlock); }));
+ $$('[data-permission]',inspector).forEach(el=>el.addEventListener('change',()=>{snapshot();b.permissions=b.permissions||{};b.permissions[el.dataset.permission]=el.checked;}));
+ $$('[data-allowed-block]',inspector).forEach(el=>el.addEventListener('change',()=>{snapshot();b.permissions=b.permissions||{};const list=Array.isArray(b.permissions.user_allowed_blocks)?b.permissions.user_allowed_blocks:[];b.permissions.user_allowed_blocks=el.checked?[...new Set([...list,el.dataset.allowedBlock])]:list.filter(x=>x!==el.dataset.allowedBlock); }));
  $('[data-visible]',inspector).addEventListener('change',e=>{snapshot();b.visible=e.target.checked;draw();drawInspector();});
  $('#duplicate-block').onclick=()=>{snapshot();const copy=JSON.parse(JSON.stringify(b));copy.id=uid();f.list.splice(f.list.indexOf(b)+1,0,copy);selected=copy.id;draw();drawInspector();};
  $('#delete-block').onclick=()=>{if(!confirm('Hapus blok ini?'))return;snapshot();f.list.splice(f.list.indexOf(b),1);selected=null;draw();drawInspector();};
@@ -67,8 +67,8 @@
 
  const rootTypes=[['heading','Heading'],['paragraph','Rich text'],['image','Image'],['gallery','Gallery'],['audio','Music / Audio'],['video','Video'],['file','File'],['button','Button'],['quote','Quote'],['divider','Divider'],['spacer','Spacer'],['countdown','Countdown'],['html','Custom HTML']];
  const rootPermissions=()=>{schema.settings.user_permissions=schema.settings.user_permissions||{user_can_add_section:false,user_can_delete_section:false,user_allowed_blocks:[]};return schema.settings.user_permissions;};
- $('[data-root-permission]').forEach(el=>{const p=rootPermissions();el.checked=!!p[el.dataset.rootPermission];el.addEventListener('change',()=>{snapshot();rootPermissions()[el.dataset.rootPermission]=el.checked;});});
- $('[data-root-allowed]').forEach(el=>{const p=rootPermissions();el.checked=(p.user_allowed_blocks||[]).includes(el.dataset.rootAllowed);el.addEventListener('change',()=>{snapshot();const list=rootPermissions().user_allowed_blocks||[];rootPermissions().user_allowed_blocks=el.checked?[...new Set([...list,el.dataset.rootAllowed])]:list.filter(x=>x!==el.dataset.rootAllowed);});});
+ $$('[data-root-permission]').forEach(el=>{const p=rootPermissions();el.checked=!!p[el.dataset.rootPermission];el.addEventListener('change',()=>{snapshot();rootPermissions()[el.dataset.rootPermission]=el.checked;});});
+ $$('[data-root-allowed]').forEach(el=>{const p=rootPermissions();el.checked=(p.user_allowed_blocks||[]).includes(el.dataset.rootAllowed);el.addEventListener('change',()=>{snapshot();const list=rootPermissions().user_allowed_blocks||[];rootPermissions().user_allowed_blocks=el.checked?[...new Set([...list,el.dataset.rootAllowed])]:list.filter(x=>x!==el.dataset.rootAllowed);});});
  form.addEventListener('submit',()=>{schema.version=3;hidden.value=JSON.stringify(schema);});
  draw();drawInspector();
 })();
