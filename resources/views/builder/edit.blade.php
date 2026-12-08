@@ -128,6 +128,7 @@
 
     const initialBlocks = @json($invitation->blocks ?? []);
     const blocks = JSON.parse(JSON.stringify(Array.isArray(initialBlocks) ? initialBlocks : []));
+    const rootPermissions = @json(data_get($invitation->template_snapshot, 'schema.settings.user_permissions', ['user_can_add_section' => false, 'user_can_delete_section' => false, 'user_allowed_blocks' => []]));
     const form = document.getElementById('invitation-editor');
     const hidden = document.getElementById('blocks-json');
     const tree = document.getElementById('block-tree');
@@ -192,8 +193,8 @@
         return 'user-' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
     }
     function allowedFor(parent) {
-        const permissions = parent && parent.permissions ? parent.permissions : {};
-        return permissions.user_can_add_section === true && Array.isArray(permissions.user_allowed_blocks)
+        const permissions = parent && parent.permissions ? parent.permissions : rootPermissions;
+        return permissions && permissions.user_can_add_section === true && Array.isArray(permissions.user_allowed_blocks)
             ? permissions.user_allowed_blocks.filter(function (type) { return Object.prototype.hasOwnProperty.call(labels, type) && !['section','container','row','column','card','columns'].includes(type); })
             : [];
     }
@@ -220,9 +221,17 @@
 
     function renderTree(items, parent, depth) {
         let html = '';
+        if (!parent) {
+            const rootAllowed = allowedFor(null);
+            if (rootAllowed.length) {
+                html += '<div class="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="text-[10px] font-bold uppercase tracking-wider text-emerald-900">Tambah komponen ke halaman</div><div class="si-add-list">';
+                rootAllowed.forEach(function (type) { html += '<button type="button" data-add-root="1" data-add-type="' + escapeHtml(type) + '">＋ ' + escapeHtml(labels[type]) + '</button>'; });
+                html += '</div></div>';
+            }
+        }
         (items || []).forEach(function (block) {
             const active = String(block.id) === String(selectedId);
-            const parentCanDelete = !!(parent && parent.permissions && parent.permissions.user_can_delete_section === true);
+            const parentCanDelete = parent ? !!(parent.permissions && parent.permissions.user_can_delete_section === true) : rootPermissions.user_can_delete_section === true;
             html += '<div class="si-tree-item ' + (active ? 'active' : '') + '" data-tree-id="' + escapeHtml(block.id) + '">';
             html += '<div class="flex items-center justify-between gap-2">';
             html += '<button type="button" data-select="' + escapeHtml(block.id) + '" class="min-w-0 flex-1 truncate text-left text-xs font-bold text-stone-700">' + escapeHtml(labels[block.type] || block.type) + '</button>';
@@ -463,6 +472,17 @@
     }
 
     tree.addEventListener('click', function (event) {
+        const rootAddButton = event.target.closest('[data-add-root]');
+        if (rootAddButton) {
+            const type = rootAddButton.dataset.addType;
+            if (!allowedFor(null).includes(type)) { notify('Komponen utama ini tidak diizinkan Master.', true); return; }
+            const created = createBlock(type);
+            blocks.push(created);
+            selectedId = created.id;
+            draw();
+            notify((labels[type] || type) + ' berhasil ditambahkan ke halaman.');
+            return;
+        }
         const addButton = event.target.closest('[data-add-parent]');
         if (addButton) {
             const parent = findBlock(addButton.dataset.addParent);
@@ -483,7 +503,9 @@
         const removeButton = event.target.closest('[data-remove]');
         if (removeButton) {
             const found = findBlock(removeButton.dataset.remove);
-            if (!found || !found.parent || !found.parent.permissions || found.parent.permissions.user_can_delete_section !== true) return;
+            if (!found) return;
+            const canDelete = found.parent ? !!(found.parent.permissions && found.parent.permissions.user_can_delete_section === true) : rootPermissions.user_can_delete_section === true;
+            if (!canDelete) return;
             found.list.splice(found.index, 1);
             if (selectedId === removeButton.dataset.remove) selectedId = null;
             draw();
