@@ -1,0 +1,21 @@
+.cms-block {
+    background: linear-gradient(135deg, #fff 0%, #fff 75%, #fff7f8 100%);
+    min-height: 68px
+}
+
+.cms-block:focus {
+    outline: none
+}
+
+.cms-block.sortable-ghost {
+    opacity: .25;
+    background: #ffe4e6
+}
+
+.cms-block.sortable-chosen {
+    cursor: grabbing
+}
+
+#canvas-wrap {
+    transition: max-width .2s ease
+}

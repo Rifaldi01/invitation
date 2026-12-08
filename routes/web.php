@@ -1,0 +1,42 @@
+<?php
+
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\PlatformController;
+use App\Http\Controllers\Master\CmsMediaController;
+use App\Http\Controllers\Master\CmsTemplateController;
+use App\Http\Middleware\EnsureActiveAccount;
+use Illuminate\Support\Facades\Route;
+
+Route::view('/', 'welcome')->name('home');
+Route::get('/i/{slug}', [InvitationController::class, 'show'])->name('invitation.show');
+Route::domain('{subdomain}.'.config('invitation.domain'))->get('/', [InvitationController::class, 'show'])->name('invitation.subdomain');
+
+Route::middleware(['auth', 'verified', EnsureActiveAccount::class])->group(function () {
+    Route::get('/dashboard', [InvitationController::class, 'index'])->name('dashboard');
+    Route::get('/builder/create', [InvitationController::class, 'create'])->name('builder.create');
+    Route::post('/builder', [InvitationController::class, 'store'])->name('builder.store');
+    Route::get('/builder/templates/{template}/preview', [InvitationController::class, 'previewTemplate'])->name('builder.templates.preview');
+    Route::get('/builder/{invitation}/edit', [InvitationController::class, 'edit'])->name('builder.edit');
+    Route::put('/builder/{invitation}', [InvitationController::class, 'update'])->name('builder.update');
+
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', [PlatformController::class, 'admin'])->name('dashboard');
+        Route::patch('/users/{user}', [PlatformController::class, 'updateUser'])->name('users.update');
+        Route::patch('/plans/{plan}', [PlatformController::class, 'updatePlan'])->name('plans.update');
+    });
+
+    // Seluruh action CMS tetap dilindungi pemeriksaan role admin_master di controller.
+    Route::prefix('master')->name('master.')->group(function () {
+        Route::get('/', [CmsTemplateController::class, 'index'])->name('dashboard');
+        Route::get('/templates/create', [CmsTemplateController::class, 'create'])->name('templates.create');
+        Route::post('/templates', [CmsTemplateController::class, 'store'])->name('templates.store');
+        Route::get('/templates/{template}/edit', [CmsTemplateController::class, 'edit'])->name('templates.edit');
+        Route::put('/templates/{template}', [CmsTemplateController::class, 'update'])->name('templates.update');
+        Route::delete('/templates/{template}', [CmsTemplateController::class, 'destroy'])->name('templates.destroy');
+        Route::get('/media', [CmsMediaController::class, 'index'])->name('media.index');
+        Route::post('/media', [CmsMediaController::class, 'store'])->name('media.store');
+        Route::delete('/media/{media}', [CmsMediaController::class, 'destroy'])->name('media.destroy');
+    });
+});
+
+require __DIR__.'/settings.php';
