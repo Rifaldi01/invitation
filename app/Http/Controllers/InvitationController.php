@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CmsMedia;
 use App\Models\InvitationTemplate;
 use App\Models\SubscriptionPlan;
 use App\Models\WeddingInvitation;
 use App\Services\BlockRenderer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class InvitationController extends Controller
@@ -136,6 +138,92 @@ class InvitationController extends Controller
         return view('builder.edit', compact('invitation', 'renderer'));
     }
 
+    public function uploadMedia(Request $request, WeddingInvitation $invitation)
+    {
+        abort_unless($invitation->user_id === $request->user()->id, 403);
+
+        $purpose = $request->input('purpose');
+        abort_unless(in_array($purpose, ['image', 'gallery', 'audio', 'video', 'file'], true), 422, 'Jenis media tidak valid.');
+
+        $allowedBlockTypes = match ($purpose) {
+            'image', 'gallery' => ['image', 'gallery'],
+            'audio' => ['audio'],
+            'video' => ['video'],
+            'file' => ['file'],
+        };
+
+        if (! $this->canUploadPurpose(is_array($invitation->blocks) ? $invitation->blocks : [], $allowedBlockTypes, $purpose)) {
+            abort(403, 'Master belum mengizinkan penambahan atau penggantian media jenis ini.');
+        }
+
+        $rules = match ($purpose) {
+            'image', 'gallery' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
+            'audio' => ['required', 'file', 'mimes:mp3,wav,ogg,m4a,aac', 'max:51200'],
+            'video' => ['required', 'file', 'mimes:mp4,webm,mov', 'max:51200'],
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx', 'max:20480'],
+        };
+
+        $validated = $request->validate(['file' => $rules]);
+        $file = $validated['file'];
+        $fileType = $purpose === 'gallery' ? 'image' : ($purpose === 'file' ? 'document' : $purpose);
+        $path = $file->store('invitations/'.$invitation->id.'/'.$fileType, 'public');
+
+        $media = CmsMedia::create([
+            'uploaded_by' => $request->user()->id,
+            'name' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+            'original_name' => $file->getClientOriginalName(),
+            'file_path' => $path,
+            'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+            'file_type' => $fileType,
+            'file_size' => $file->getSize(),
+            'metadata' => ['extension' => strtolower($file->getClientOriginalExtension()), 'invitation_id' => $invitation->id],
+        ]);
+
+        return response()->json([
+            'id' => $media->id,
+            'name' => $media->name,
+            'url' => $media->url,
+            'type' => $media->file_type,
+            'mime_type' => $media->mime_type,
+        ], 201);
+    }
+
+    private function canUploadPurpose(array $blocks, array $allowedBlockTypes, string $purpose): bool
+    {
+        foreach ($blocks as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            $permissions = is_array($block['permissions'] ?? null) ? $block['permissions'] : [];
+            $type = $block['type'] ?? '';
+
+            if (($permissions['user_can_replace_image'] ?? false) === true
+                && in_array($type, $allowedBlockTypes, true)) {
+                return true;
+            }
+
+            $allowed = is_array($permissions['user_allowed_blocks'] ?? null)
+                ? $permissions['user_allowed_blocks']
+                : [];
+
+            if (($permissions['user_can_add_section'] ?? false) === true
+                && count(array_intersect($allowed, $allowedBlockTypes)) > 0) {
+                return true;
+            }
+
+            if ($this->canUploadPurpose(
+                is_array($block['children'] ?? null) ? $block['children'] : [],
+                $allowedBlockTypes,
+                $purpose
+            )) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function update(Request $request, WeddingInvitation $invitation)
     {
         abort_unless($invitation->user_id === $request->user()->id, 403);
@@ -187,29 +275,55 @@ class InvitationController extends Controller
     }
 
     /**
-     * Apply only the properties explicitly permitted by the Master.
-     * Block identity, type, order, visibility and all unapproved fields remain server-controlled.
+     * Merge the user's changes into the immutable Master template structure.
+     * Existing block identity/type/order/style remain protected unless explicitly permitted.
      */
     private function applyPermittedBlockChanges(WeddingInvitation $invitation, array $incoming): array
     {
         $original = is_array($invitation->blocks) ? $invitation->blocks : [];
-        if (count($incoming) !== count($original)) {
-            throw ValidationException::withMessages(['blocks_json' => 'Struktur template tidak boleh ditambah atau dikurangi dari editor User.']);
+
+        return $this->mergeBlockList($original, $incoming, null, (int) $invitation->user_id);
+    }
+
+    private function mergeBlockList(array $original, array $submitted, ?array $parentPermissions, int $userId): array
+    {
+        $submittedById = [];
+        foreach ($submitted as $item) {
+            if (! is_array($item) || ! is_string($item['id'] ?? null) || $item['id'] === '') {
+                throw ValidationException::withMessages(['blocks_json' => 'Identitas blok tidak valid.']);
+            }
+            if (isset($submittedById[$item['id']])) {
+                throw ValidationException::withMessages(['blocks_json' => 'ID blok duplikat ditemukan.']);
+            }
+            $submittedById[$item['id']] = $item;
         }
 
-        $incomingById = collect($incoming)->keyBy(fn ($block) => is_array($block) ? (string) ($block['id'] ?? '') : '');
         $updated = [];
+        $originalIds = [];
 
-        foreach ($original as $index => $block) {
+        foreach ($original as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
             $id = (string) ($block['id'] ?? '');
-            $submitted = $incomingById->get($id);
-            if (! is_array($submitted)) {
-                throw ValidationException::withMessages(['blocks_json' => 'Blok template tidak boleh dihapus atau diganti.']);
+            $originalIds[] = $id;
+            $submittedBlock = $submittedById[$id] ?? null;
+
+            if (! is_array($submittedBlock)) {
+                if (($parentPermissions['user_can_delete_section'] ?? false) === true) {
+                    continue;
+                }
+                throw ValidationException::withMessages(['blocks_json' => 'Blok yang dikunci Master tidak boleh dihapus.']);
+            }
+
+            if (($submittedBlock['type'] ?? null) !== ($block['type'] ?? null)) {
+                throw ValidationException::withMessages(['blocks_json' => 'Jenis blok template tidak boleh diganti.']);
             }
 
             $permissions = is_array($block['permissions'] ?? null) ? $block['permissions'] : [];
             $content = is_array($block['content'] ?? null) ? $block['content'] : [];
-            $submittedContent = is_array($submitted['content'] ?? null) ? $submitted['content'] : [];
+            $submittedContent = is_array($submittedBlock['content'] ?? null) ? $submittedBlock['content'] : [];
 
             if (($permissions['user_can_edit_text'] ?? false) === true) {
                 foreach ($submittedContent as $key => $value) {
@@ -217,28 +331,27 @@ class InvitationController extends Controller
                         continue;
                     }
                     if (array_key_exists($key, $content) && (is_scalar($value) || $value === null)) {
-                        $content[$key] = $value;
+                        $content[$key] = is_string($value) ? Str::limit($value, 20000, '') : $value;
                     }
                 }
             }
 
             if (($permissions['user_can_replace_image'] ?? false) === true) {
                 if (array_key_exists('media_id', $submittedContent)) {
-                    $content['media_id'] = is_numeric($submittedContent['media_id']) ? (int) $submittedContent['media_id'] : null;
+                    $mediaId = is_numeric($submittedContent['media_id']) ? (int) $submittedContent['media_id'] : null;
+                    if ($mediaId && ! $this->userCanUseMedia($mediaId, $userId)) {
+                        throw ValidationException::withMessages(['blocks_json' => 'Media tidak ditemukan atau bukan milik akun Anda.']);
+                    }
+                    $content['media_id'] = $mediaId;
                 }
+
                 if (($block['type'] ?? '') === 'gallery' && is_array($submittedContent['items'] ?? null)) {
-                    $content['items'] = array_slice(array_map(function ($item) {
-                        return [
-                            'media_id' => is_array($item) && is_numeric($item['media_id'] ?? null) ? (int) $item['media_id'] : null,
-                            'alt' => is_array($item) && is_string($item['alt'] ?? null) ? Str::limit($item['alt'], 160) : '',
-                            'url' => null,
-                        ];
-                    }, $submittedContent['items']), 0, 30);
+                    $content['items'] = $this->normalizeGalleryItems($submittedContent['items'], $userId);
                 }
             }
 
             $style = is_array($block['style'] ?? null) ? $block['style'] : [];
-            $submittedStyle = is_array($submitted['style'] ?? null) ? $submitted['style'] : [];
+            $submittedStyle = is_array($submittedBlock['style'] ?? null) ? $submittedBlock['style'] : [];
 
             if (($permissions['user_can_change_color'] ?? false) === true
                 && is_string($submittedStyle['color'] ?? null)
@@ -247,16 +360,153 @@ class InvitationController extends Controller
             }
 
             if (($permissions['user_can_change_alignment'] ?? false) === true
-                && in_array($submittedStyle['align'] ?? null, ['left', 'center', 'right'], true)) {
+                && in_array($submittedStyle['align'] ?? null, ['left', 'center', 'right', 'justify'], true)) {
                 $style['align'] = $submittedStyle['align'];
             }
 
+            $originalChildren = is_array($block['children'] ?? null) ? $block['children'] : [];
+            $submittedChildren = is_array($submittedBlock['children'] ?? null) ? $submittedBlock['children'] : [];
+            $block['children'] = $this->mergeBlockList($originalChildren, $submittedChildren, $permissions, $userId);
             $block['content'] = $content;
             $block['style'] = $style;
             $updated[] = $block;
         }
 
-        return $updated;
+        $newBlocks = [];
+        foreach ($submittedById as $id => $submittedBlock) {
+            if (in_array($id, $originalIds, true)) {
+                continue;
+            }
+
+            if (($parentPermissions['user_can_add_section'] ?? false) !== true) {
+                throw ValidationException::withMessages(['blocks_json' => 'Master belum mengizinkan penambahan komponen pada bagian ini.']);
+            }
+
+            $allowedTypes = is_array($parentPermissions['user_allowed_blocks'] ?? null)
+                ? $parentPermissions['user_allowed_blocks']
+                : [];
+
+            if (! in_array($submittedBlock['type'] ?? '', $allowedTypes, true)) {
+                throw ValidationException::withMessages(['blocks_json' => 'Jenis komponen ini tidak diizinkan oleh Master.']);
+            }
+
+            $newBlocks[] = $this->normalizeUserAddedBlock($submittedBlock, $userId);
+        }
+
+        if (count($updated) + count($newBlocks) > 100) {
+            throw ValidationException::withMessages(['blocks_json' => 'Maksimal 100 komponen dalam satu bagian.']);
+        }
+
+        return array_merge($updated, $newBlocks);
+    }
+
+    private function normalizeUserAddedBlock(array $submitted, int $userId): array
+    {
+        $type = $submitted['type'] ?? '';
+        $allowedTypes = \App\Services\BlockValidator::TYPES;
+        if (! in_array($type, $allowedTypes, true)) {
+            throw ValidationException::withMessages(['blocks_json' => 'Jenis komponen tidak didukung.']);
+        }
+
+        $source = is_array($submitted['content'] ?? null) ? $submitted['content'] : [];
+        $contentKeys = [
+            'heading' => ['text', 'level'],
+            'paragraph' => ['html'],
+            'image' => ['media_id', 'alt', 'caption'],
+            'gallery' => ['items'],
+            'audio' => ['media_id', 'loop'],
+            'video' => ['media_id'],
+            'file' => ['media_id', 'label'],
+            'button' => ['text', 'url'],
+            'quote' => ['text', 'author'],
+            'divider' => [],
+            'spacer' => ['height'],
+            'columns' => ['columns'],
+            'countdown' => ['label', 'date'],
+            'html' => ['html'],
+            'section' => ['label'],
+            'container' => ['label'],
+            'row' => ['columns'],
+            'column' => ['label'],
+            'card' => ['label'],
+        ];
+
+        $content = [];
+        foreach ($contentKeys[$type] ?? [] as $key) {
+            if (! array_key_exists($key, $source)) {
+                continue;
+            }
+            $value = $source[$key];
+            if ($key === 'media_id') {
+                $mediaId = is_numeric($value) ? (int) $value : null;
+                if ($mediaId && ! $this->userCanUseMedia($mediaId, $userId)) {
+                    throw ValidationException::withMessages(['blocks_json' => 'Media tidak ditemukan atau bukan milik akun Anda.']);
+                }
+                $content[$key] = $mediaId;
+            } elseif ($key === 'items' && $type === 'gallery' && is_array($value)) {
+                $content[$key] = $this->normalizeGalleryItems($value, $userId);
+            } elseif (is_scalar($value) || $value === null) {
+                $content[$key] = is_string($value) ? Str::limit($value, 20000, '') : $value;
+            }
+        }
+
+        $styleSource = is_array($submitted['style'] ?? null) ? $submitted['style'] : [];
+        $style = [];
+        if (is_string($styleSource['color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $styleSource['color'])) {
+            $style['color'] = $styleSource['color'];
+        }
+        if (in_array($styleSource['align'] ?? null, ['left', 'center', 'right', 'justify'], true)) {
+            $style['align'] = $styleSource['align'];
+        }
+
+        return [
+            'id' => (string) Str::uuid(),
+            'type' => $type,
+            'content' => $content,
+            'style' => $style,
+            'permissions' => [
+                'user_can_edit_text' => false,
+                'user_can_replace_image' => false,
+                'user_can_change_color' => false,
+                'user_can_change_alignment' => false,
+                'user_can_add_section' => false,
+                'user_can_delete_section' => false,
+                'user_allowed_blocks' => [],
+            ],
+            'visible' => true,
+            'children' => [],
+        ];
+    }
+
+    private function normalizeGalleryItems(array $items, int $userId): array
+    {
+        $normalized = [];
+        foreach (array_slice($items, 0, 30) as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $mediaId = is_numeric($item['media_id'] ?? null) ? (int) $item['media_id'] : null;
+            if ($mediaId && ! $this->userCanUseMedia($mediaId, $userId)) {
+                throw ValidationException::withMessages(['blocks_json' => 'Salah satu foto galeri tidak dapat digunakan.']);
+            }
+            $normalized[] = [
+                'media_id' => $mediaId,
+                'alt' => is_string($item['alt'] ?? null) ? Str::limit($item['alt'], 160, '') : '',
+                'url' => null,
+            ];
+        }
+
+        return $normalized;
+    }
+
+    private function userCanUseMedia(int $mediaId, int $userId): bool
+    {
+        return CmsMedia::whereKey($mediaId)
+            ->where(function ($query) use ($userId) {
+                $query->where('uploaded_by', $userId)
+                    ->orWhereHas('uploader', fn ($uploader) => $uploader->where('role', 'admin_master'));
+            })
+            ->exists();
     }
 
     public function show(string $slug)
