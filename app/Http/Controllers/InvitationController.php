@@ -282,7 +282,8 @@ class InvitationController extends Controller
     {
         $original = is_array($invitation->blocks) ? $invitation->blocks : [];
 
-        return $this->mergeBlockList($original, $incoming, null, (int) $invitation->user_id);
+        $rootPermissions = data_get($invitation->template_snapshot, 'schema.settings.user_permissions', []);
+        return $this->mergeBlockList($original, $incoming, is_array($rootPermissions) ? $rootPermissions : [], (int) $invitation->user_id);
     }
 
     private function mergeBlockList(array $original, array $submitted, ?array $parentPermissions, int $userId): array
