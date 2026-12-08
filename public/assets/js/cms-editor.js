@@ -41,7 +41,7 @@
  h+='<div class="cms-inspector-title">Style & Layout</div>';
  h+=input('Text color','color',s.color||'#374151','color','style')+input('Background color','backgroundColor',s.backgroundColor||'#ffffff','color','style');
  h+=select('Text alignment','align',s.align||'center',[['left','Left'],['center','Center'],['right','Right'],['justify','Justify']],'style');
- ['padding','margin','gap','width','maxWidth','minHeight','borderRadius','fontSize','fontWeight','lineHeight','letterSpacing'].forEach(k=>h+=input(k,s[k]||'', 'text','style'));
+ ['padding','margin','gap','width','maxWidth','minHeight','borderRadius','fontSize','fontWeight','lineHeight','letterSpacing'].forEach(k=>h+=input(k,k,s[k]||'','text','style'));
  h+='<label class="cms-check"><input type="checkbox" data-visible '+(b.visible?'checked':'')+'> Visible on invitation</label>';
  h+='<div class="cms-inspector-title">User permissions</div>';
  [['user_can_edit_text','Edit content'],['user_can_replace_image','Replace media'],['user_can_change_color','Change color'],['user_can_change_alignment','Change alignment'],['user_can_add_section','Add child section'],['user_can_delete_section','Delete section']].forEach(([k,l])=>h+='<label class="cms-check"><input type="checkbox" data-permission="'+k+'" '+(p[k]?'checked':'')+'> '+l+'</label>');
