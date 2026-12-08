@@ -55,6 +55,7 @@ class BlockValidator
                     'user_can_change_alignment' => (bool) ($permissions['user_can_change_alignment'] ?? false),
                     'user_can_add_section' => (bool) ($permissions['user_can_add_section'] ?? false),
                     'user_can_delete_section' => (bool) ($permissions['user_can_delete_section'] ?? false),
+                    'user_allowed_blocks' => array_values(array_intersect(is_array($permissions['user_allowed_blocks'] ?? null) ? $permissions['user_allowed_blocks'] : [], self::TYPES)),
                 ],
                 'visible' => (bool) ($block['visible'] ?? true),
                 'children' => in_array($type, ['section', 'container', 'row', 'column', 'card', 'columns'], true)
