@@ -122,13 +122,25 @@
 <div id="si-toast" class="si-toast hidden" role="status"></div>
 <input type="file" id="si-file-picker" class="hidden">
 
+@php
+    $rootPermissions = data_get(
+        $invitation->template_snapshot,
+        'schema.settings.user_permissions',
+        [
+            'user_can_add_section' => false,
+            'user_can_delete_section' => false,
+            'user_allowed_blocks' => [],
+        ]
+    );
+@endphp
+
 <script>
 (function () {
     'use strict';
 
     const initialBlocks = @json($invitation->blocks ?? []);
     const blocks = JSON.parse(JSON.stringify(Array.isArray(initialBlocks) ? initialBlocks : []));
-    const rootPermissions = @json(data_get($invitation->template_snapshot, 'schema.settings.user_permissions', ['user_can_add_section' => false, 'user_can_delete_section' => false, 'user_allowed_blocks' => []]));
+    const rootPermissions = @json($rootPermissions);
     const form = document.getElementById('invitation-editor');
     const hidden = document.getElementById('blocks-json');
     const tree = document.getElementById('block-tree');
