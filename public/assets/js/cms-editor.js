@@ -37,7 +37,7 @@
  let body='';
  if(b.type==='modal')body='<button class="inline-block rounded-full bg-emerald-800 px-5 py-2 text-white">'+esc(c.trigger_text||'Lihat Pembayaran')+'</button><div class="mt-2 rounded-lg border border-dashed p-3 text-xs">'+esc(c.title||'Informasi Pembayaran')+' · '+esc(c.bank_name||'QRIS / Rekening')+'</div>';
  if(b.type==='icon'){const glyphs={heart:'♥',calendar:'▦',clock:'◷',pin:'⌖',music:'♫',camera:'◎',gift:'♙',rings:'○',church:'⌂',flower:'✿',star:'★',mail:'✉',phone:'☎',check:'✓',sparkles:'✧'};body='<div style="font-size:'+Math.max(12,Math.min(240,Number(c.size)||48))+'px">'+(glyphs[c.name]||'♥')+'</div>';}
- if(b.type==='heading')body='<div class="font-serif text-3xl">'+esc(c.text)+'</div>';
+ else if(b.type==='heading')body='<div class="font-serif text-3xl">'+esc(c.text)+'</div>';
  else if(b.type==='paragraph'||b.type==='html')body='<div>'+esc((c.html||'').replace(/<[^>]*>/g,' '))+'</div>';
  else if(b.type==='image')body=c.media_id&&mediaUrls[c.media_id]?'<img src="'+esc(mediaUrls[c.media_id])+'" alt="'+esc(c.alt||'')+'" style="max-width:100%;max-height:260px;object-fit:cover;border-radius:9px">':'<div class="rounded-lg bg-stone-100 p-8 text-stone-400">▧ '+esc(c.alt||'Image')+'</div>';
  else if(b.type==='gallery')body=(c.items||[]).map(item=>mediaUrls[item.media_id]?'<img src="'+esc(mediaUrls[item.media_id])+'" style="width:90px;height:65px;object-fit:cover;border-radius:6px">':'').join('')||'<div class="rounded-lg bg-stone-100 p-6 text-stone-400">▦ Gallery</div>';
