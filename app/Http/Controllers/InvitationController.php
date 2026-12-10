@@ -361,11 +361,20 @@ class InvitationController extends Controller
 
             if (($permissions['user_can_edit_text'] ?? true) === true
                 && ! in_array(($block['type'] ?? ''), ['section', 'container', 'row', 'column', 'card', 'columns', 'divider', 'spacer'], true)) {
+                $editableContentKeys = match ($block['type'] ?? '') {
+                    'heading' => ['text'],
+                    'paragraph', 'html' => ['html'],
+                    'image' => ['alt', 'caption'],
+                    'audio' => ['loop'],
+                    'file' => ['label'],
+                    'button' => ['text', 'url'],
+                    'quote' => ['text', 'author'],
+                    'countdown' => ['label', 'date'],
+                    default => [],
+                };
+
                 foreach ($submittedContent as $key => $value) {
-                    if (in_array($key, ['media_id', 'items'], true)) {
-                        continue;
-                    }
-                    if (array_key_exists($key, $content) && (is_scalar($value) || $value === null)) {
+                    if (in_array($key, $editableContentKeys, true) && (is_scalar($value) || $value === null)) {
                         $content[$key] = is_string($value) ? Str::limit($value, 20000, '') : $value;
                     }
                 }
