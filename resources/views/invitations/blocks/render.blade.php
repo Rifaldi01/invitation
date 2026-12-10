@@ -35,6 +35,9 @@
                 @endif
             </div>
             @break
+        @case('modal')
+            <div><button type="button" class="inline-flex rounded-full bg-emerald-900 px-6 py-3 font-semibold text-white" onclick="this.nextElementSibling.showModal()">{{ $content['trigger_text'] ?? 'Lihat Pembayaran' }}</button><dialog class="w-[min(92vw,520px)] rounded-2xl p-0 shadow-2xl backdrop:bg-stone-950/60"><div class="relative p-6 text-center"><button type="button" class="absolute right-4 top-3 text-2xl text-stone-500" onclick="this.closest('dialog').close()" aria-label="Tutup">×</button><h3 class="pr-6 font-serif text-2xl">{{ $content['title'] ?? 'Informasi Pembayaran' }}</h3>@if(!empty($content['description']))<p class="mt-2 text-sm text-stone-600">{{ $content['description'] }}</p>@endif @if($mediaUrl)<img src="{{ $mediaUrl }}" alt="QRIS" class="mx-auto mt-4 max-h-72 w-auto rounded-xl object-contain">@endif @if(!empty($content['bank_name']) || !empty($content['account_number']))<div class="mt-4 rounded-xl bg-stone-50 p-4 text-left"><p class="text-xs uppercase tracking-wider text-stone-500">{{ $content['bank_name'] ?? 'Rekening' }}</p><p class="mt-1 text-xl font-bold tracking-wider">{{ $content['account_number'] ?? '' }}</p><p class="mt-1 text-sm text-stone-600">a.n. {{ $content['account_holder'] ?? '' }}</p></div>@endif</div></dialog></div>
+            @break
         @case('heading')
             @php $level = in_array($content['level'] ?? 'h2', ['h1','h2','h3','h4'], true) ? $content['level'] : 'h2'; @endphp
             <{{ $level }} class="font-serif {{ $level === 'h1' ? 'text-4xl md:text-5xl' : ($level === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl') }}">{{ $content['text'] ?? '' }}</{{ $level }}>
