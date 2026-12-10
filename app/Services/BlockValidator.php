@@ -49,7 +49,7 @@ class BlockValidator
                 'content' => $content,
                 'style' => $this->sanitizeStyle($style),
                 'permissions' => [
-                    'user_can_edit_text' => (bool) ($permissions['user_can_edit_text'] ?? ! in_array($type, ['section', 'container', 'row', 'column', 'card', 'columns'], true)),
+                    'user_can_edit_text' => (bool) ($permissions['user_can_edit_text'] ?? ! in_array($type, ['section', 'container', 'row', 'column', 'card', 'columns', 'divider', 'spacer'], true)),
                     'user_can_replace_image' => (bool) ($permissions['user_can_replace_image'] ?? in_array($type, ['image', 'gallery', 'audio', 'video', 'file'], true)),
                     'user_can_change_color' => (bool) ($permissions['user_can_change_color'] ?? false),
                     'user_can_change_alignment' => (bool) ($permissions['user_can_change_alignment'] ?? false),
