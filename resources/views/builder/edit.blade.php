@@ -531,6 +531,16 @@
         }
 
         if (!canEditText) return;
+        if (block.type === 'paragraph' || block.type === 'html') {
+            event.preventDefault();
+            selectedId = block.id;
+            draw();
+            window.setTimeout(function () {
+                const editor = window.tinymce && window.tinymce.get('si-richtext-editor');
+                if (editor) editor.focus();
+            }, 120);
+            return;
+        }
         let target = null, key = 'text';
         if (block.type === 'paragraph' || block.type === 'html') {
             target = blockElement.querySelector('.prose');
