@@ -109,6 +109,15 @@
                     </label>
                     <label class="cms-check"><input type="checkbox" name="is_premium" value="1" @checked(old('is_premium',$template->is_premium))> Premium template</label>
                     <label class="cms-check"><input type="checkbox" name="is_published" value="1" @checked(old('is_published',$template->is_published))> Publikasikan ke katalog User</label>
+                    <div class="cms-inspector-title mt-5">PERSONAL INVITATION COVER</div>
+                    <p class="cms-panel-help">Pengaturan ini dikunci untuk User dan digunakan pada sampul setiap link undangan personal.</p>
+                    <label class="cms-label">Warna latar sampul<input id="cover-background-color" type="color" class="cms-input" value="{{ data_get($template->schema, 'settings.cover.background_color', '#183b32') }}"></label>
+                    <label class="cms-label">Warna teks sampul<input id="cover-text-color" type="color" class="cms-input" value="{{ data_get($template->schema, 'settings.cover.text_color', '#f5f0e7') }}"></label>
+                    <label class="cms-label">Judul sampul<input id="cover-title" class="cms-input" maxlength="100" value="{{ data_get($template->schema, 'settings.cover.title', 'The Wedding Of') }}" placeholder="The Wedding Of"></label>
+                    <label class="cms-label">Subjudul sampul<input id="cover-subtitle" class="cms-input" maxlength="160" value="{{ data_get($template->schema, 'settings.cover.subtitle', '') }}" placeholder="Nama acara / salam pembuka"></label>
+                    <label class="cms-label">Teks tombol buka<input id="cover-button-text" class="cms-input" maxlength="40" value="{{ data_get($template->schema, 'settings.cover.button_text', 'Buka Undangan') }}"></label>
+                    <label class="cms-label">URL gambar latar sampul<input id="cover-background-image" class="cms-input" maxlength="500" value="{{ data_get($template->schema, 'settings.cover.background_image_url', '') }}" placeholder="/storage/templates/cover.jpg atau https://..."></label>
+                    <label class="cms-label">URL musik sampul<input id="cover-music-url" class="cms-input" maxlength="500" value="{{ data_get($template->schema, 'settings.cover.music_url', '') }}" placeholder="/storage/music/intro.mp3 atau https://..."></label>
                 </section>
             </div>
         </aside>
