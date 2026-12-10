@@ -199,7 +199,11 @@
    try{
      const response=await fetch(window.CMS_UPLOAD_URL,{method:'POST',headers:{'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content,'Accept':'application/json'},body:data});
      const result=await response.json().catch(()=>({}));
-     if(!response.ok)throw new Error(result.message||(result.errors&&result.errors.file?result.errors.file[0]:'Upload gagal.'));
+     if(!response.ok){
+       const validationMessages=result.errors?Object.values(result.errors).flat().filter(Boolean):[];
+       const validationMessage=validationMessages.join(' ');
+       throw new Error(validationMessage||result.message||'Upload gagal (HTTP '+response.status+').');
+     }
      snapshot();
      if(pendingMasterTarget){
        schema.settings=schema.settings||{};
