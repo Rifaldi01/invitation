@@ -29,6 +29,12 @@
         .si-muted{font-size:11px;color:#918779;line-height:1.55}
         .si-toast{position:fixed;right:18px;bottom:18px;z-index:80;max-width:360px;border-radius:12px;padding:12px 16px;background:#183b32;color:#fff;box-shadow:0 12px 35px #0002;font-size:13px}
         .si-toast.error{background:#9f3030}
+        .si-component-modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(25,32,28,.58);backdrop-filter:blur(5px)}
+        .si-component-modal.open{display:flex}
+        .si-component-dialog{display:flex;flex-direction:column;width:min(900px,100%);max-height:min(90vh,900px);overflow:hidden;background:#fff;border:1px solid #e7e0d5;border-radius:22px;box-shadow:0 25px 80px #0003}
+        .si-component-modal-body{overflow-y:auto;padding:24px}
+        .si-component-modal .tox-tinymce{max-width:100%}
+        @media(max-width:640px){.si-component-modal{padding:10px}.si-component-dialog{max-height:94vh;border-radius:16px}.si-component-modal-body{padding:16px}} 
         @media(max-width:1023px){.si-editor-grid{grid-template-columns:1fr!important}.si-side{position:static!important;max-height:none!important}.si-preview{min-height:50vh}}
     </style>
 </head>
@@ -84,10 +90,8 @@
 
             <section class="si-panel p-5">
                 <p class="text-[10px] font-bold uppercase tracking-[.2em] text-amber-700">Pengaturan komponen</p>
-                <h2 class="mt-1 text-lg font-semibold" id="inspector-title">Pilih komponen</h2>
-                <div id="block-inspector" class="mt-3">
-                    <p class="si-muted">Pilih salah satu komponen di panel struktur untuk melihat pengaturan yang tersedia.</p>
-                </div>
+                <h2 class="mt-1 text-lg font-semibold">Editor komponen</h2>
+                <p class="si-muted mt-2">Pilih komponen pada panel struktur atau langsung pada pratinjau. Pengaturan akan terbuka dalam jendela popup yang lebih luas.</p>
             </section>
         </aside>
 
@@ -119,10 +123,26 @@
     </main>
 </form>
 
+<div id="si-component-modal" class="si-component-modal" aria-hidden="true">
+    <div class="si-component-dialog" role="dialog" aria-modal="true" aria-labelledby="inspector-title">
+        <div class="flex items-center justify-between gap-4 border-b border-stone-200 px-6 py-4">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-[.2em] text-amber-700">Pengaturan komponen</p>
+                <h2 class="mt-1 text-xl font-semibold" id="inspector-title">Pilih komponen</h2>
+            </div>
+            <button type="button" class="si-button" data-close-inspector aria-label="Tutup pengaturan">✕</button>
+        </div>
+        <div id="block-inspector" class="si-component-modal-body">
+            <p class="si-muted">Pilih salah satu komponen untuk melihat pengaturan yang tersedia.</p>
+        </div>
+        <div class="flex justify-end border-t border-stone-200 bg-stone-50 px-6 py-4">
+            <button type="button" class="si-button si-button-primary" data-close-inspector>Selesai</button>
+        </div>
+    </div>
+</div>
 <div id="si-toast" class="si-toast hidden" role="status"></div>
 <input type="file" id="si-file-picker" class="hidden">
 
-<script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
 <script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
 <script>
 (function () {
@@ -135,6 +155,7 @@
     const tree = document.getElementById('block-tree');
     const inspector = document.getElementById('block-inspector');
     const inspectorTitle = document.getElementById('inspector-title');
+    const inspectorModal = document.getElementById('si-component-modal');
     const previewContent = document.getElementById('invitation-preview-content');
     const filePicker = document.getElementById('si-file-picker');
     const toast = document.getElementById('si-toast');
@@ -322,8 +343,11 @@
 
         inspectorTitle.textContent = labels[block.type] || block.type;
         inspector.innerHTML = html;
+        inspectorModal.classList.add('open');
+        inspectorModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
         if (canText && (block.type === 'paragraph' || block.type === 'html')) {
-            initRichTextEditor(block);
+            window.setTimeout(function () { initRichTextEditor(block); }, 80);
         }
     }
 
@@ -605,6 +629,28 @@
             else block.content.text = target.innerText;
             renderInspector();
         }
+    });
+
+    function closeInspector() {
+        const editor = window.tinymce && window.tinymce.get('si-richtext-editor');
+        if (editor) {
+            const found = selectedId ? findBlock(selectedId) : null;
+            if (found) {
+                found.block.content = found.block.content || {};
+                found.block.content.html = editor.getContent();
+            }
+            editor.remove();
+        }
+        inspectorModal.classList.remove('open');
+        inspectorModal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        renderPreview();
+    }
+    inspectorModal.addEventListener('click', function (event) {
+        if (event.target === inspectorModal || event.target.closest('[data-close-inspector]')) closeInspector();
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && inspectorModal.classList.contains('open')) closeInspector();
     });
 
     tree.addEventListener('click', function (event) {
