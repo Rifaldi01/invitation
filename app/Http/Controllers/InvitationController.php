@@ -133,6 +133,12 @@ class InvitationController extends Controller
             }
         }
 
+        if ((int) data_get($invitation->template_snapshot, 'schema.settings.user_permissions_version', 0) < 1) {
+            $invitation->blocks = $this->withLegacyEditablePermissions(
+                is_array($invitation->blocks) ? $invitation->blocks : []
+            );
+        }
+
         $renderer = app(BlockRenderer::class);
 
         return view('builder.edit', compact('invitation', 'renderer'));
@@ -152,7 +158,12 @@ class InvitationController extends Controller
             'file' => ['file'],
         };
 
-        if (! $this->canUploadPurpose(is_array($invitation->blocks) ? $invitation->blocks : [], $allowedBlockTypes, $purpose)) {
+        $uploadBlocks = is_array($invitation->blocks) ? $invitation->blocks : [];
+        if ((int) data_get($invitation->template_snapshot, 'schema.settings.user_permissions_version', 0) < 1) {
+            $uploadBlocks = $this->withLegacyEditablePermissions($uploadBlocks);
+        }
+
+        if (! $this->canUploadPurpose($uploadBlocks, $allowedBlockTypes, $purpose)) {
             abort(403, 'Master belum mengizinkan penambahan atau penggantian media jenis ini.');
         }
 
@@ -186,6 +197,38 @@ class InvitationController extends Controller
             'type' => $media->file_type,
             'mime_type' => $media->mime_type,
         ], 201);
+    }
+
+    /**
+     * Older templates were normalized with all user permissions set to false.
+     * Migrate those legacy defaults once to content-only editing; Master can
+     * explicitly lock an element after opening and saving the template again.
+     */
+    private function withLegacyEditablePermissions(array $blocks): array
+    {
+        $mediaTypes = ['image', 'gallery', 'audio', 'video', 'file'];
+        $layoutTypes = ['section', 'container', 'row', 'column', 'card', 'columns'];
+
+        foreach ($blocks as &$block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            $type = $block['type'] ?? '';
+            $permissions = is_array($block['permissions'] ?? null) ? $block['permissions'] : [];
+            $permissions['user_can_edit_text'] = ! in_array($type, $layoutTypes, true);
+            $permissions['user_can_replace_image'] = in_array($type, $mediaTypes, true);
+            $permissions['user_can_add_section'] = false;
+            $permissions['user_can_delete_section'] = false;
+            $permissions['user_allowed_blocks'] = [];
+            $block['permissions'] = $permissions;
+
+            $children = is_array($block['children'] ?? null) ? $block['children'] : [];
+            $block['children'] = $this->withLegacyEditablePermissions($children);
+        }
+        unset($block);
+
+        return $blocks;
     }
 
     private function canUploadPurpose(array $blocks, array $allowedBlockTypes, string $purpose): bool
@@ -281,9 +324,11 @@ class InvitationController extends Controller
     private function applyPermittedBlockChanges(WeddingInvitation $invitation, array $incoming): array
     {
         $original = is_array($invitation->blocks) ? $invitation->blocks : [];
+        if ((int) data_get($invitation->template_snapshot, 'schema.settings.user_permissions_version', 0) < 1) {
+            $original = $this->withLegacyEditablePermissions($original);
+        }
 
-        $rootPermissions = data_get($invitation->template_snapshot, 'schema.settings.user_permissions', []);
-        return $this->mergeBlockList($original, $incoming, is_array($rootPermissions) ? $rootPermissions : [], (int) $invitation->user_id);
+        return $this->mergeBlockList($original, $incoming, [], (int) $invitation->user_id);
     }
 
     private function mergeBlockList(array $original, array $submitted, ?array $parentPermissions, int $userId): array
