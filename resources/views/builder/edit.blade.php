@@ -77,7 +77,7 @@
                     </div>
                     <span class="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800">Izin Master</span>
                 </div>
-                <p class="si-muted mt-2">Pilih komponen untuk mengubah isinya. Untuk menambahkan gambar, musik, video, galeri, atau elemen lain, gunakan tombol tambah pada bagian yang diizinkan Master.</p>
+                <p class="si-muted mt-2">Pilih komponen untuk mengubah konten yang diizinkan Master. Struktur section, block, urutan, dan tata letak dikunci agar desain template tetap konsisten.</p>
                 <div id="block-tree" class="mt-3"></div>
                 <div id="no-blocks" class="mt-3 hidden rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Template ini belum memiliki komponen. Silakan hubungi Master untuk menyiapkan struktur dan izin penambahan.</div>
             </section>
@@ -228,7 +228,7 @@
         const content = block.content || {};
         const style = block.style || {};
         const permissions = block.permissions || {};
-        const layoutTypes = ['section','container','row','column','card','columns'];
+        const layoutTypes = ['section','container','row','column','card','columns','divider','spacer'];
         const mediaTypes = ['image','gallery','audio','video','file'];
         const canText = !layoutTypes.includes(block.type) && permissions.user_can_edit_text !== false;
         const canMedia = mediaTypes.includes(block.type) && permissions.user_can_replace_image !== false;
