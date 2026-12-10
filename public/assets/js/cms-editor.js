@@ -10,10 +10,10 @@
    (list||[]).forEach(block=>{
      block.permissions=block.permissions||{};
      if(permissionMigration){
-       if(!['section','container','row','column','card','columns'].includes(block.type)) block.permissions.user_can_edit_text=true;
+       if(!['section','container','row','column','card','columns','divider','spacer'].includes(block.type)) block.permissions.user_can_edit_text=true;
        if(mediaTypes.includes(block.type)) block.permissions.user_can_replace_image=true;
      }
-     if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_edit_text')) block.permissions.user_can_edit_text=!['section','container','row','column','card','columns'].includes(block.type);
+     if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_edit_text')) block.permissions.user_can_edit_text=!['section','container','row','column','card','columns','divider','spacer'].includes(block.type);
      if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_replace_image')) block.permissions.user_can_replace_image=mediaTypes.includes(block.type);
      if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_change_color')) block.permissions.user_can_change_color=false;
      if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_change_alignment')) block.permissions.user_can_change_alignment=false;
@@ -31,7 +31,7 @@
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const uid=()=>crypto.randomUUID?crypto.randomUUID():'b-'+Date.now()+'-'+Math.random().toString(16).slice(2);
  const snapshot=()=>{history.push(JSON.stringify(schema));if(history.length>50)history.shift();future=[];};
- const make=type=>({id:uid(),type,content:{...(defaults[type]||{})},style:{align:'center'},permissions:{user_can_edit_text:true,user_can_replace_image:true,user_can_change_color:true,user_can_change_alignment:true,user_can_add_section:false,user_can_delete_section:false,user_allowed_blocks:[]},visible:true,children:[]});
+ const make=type=>({id:uid(),type,content:{...(defaults[type]||{})},style:{align:'center'},permissions:{user_can_edit_text:!['section','container','row','column','card','columns','divider','spacer'].includes(type),user_can_replace_image:mediaTypes.includes(type),user_can_change_color:true,user_can_change_alignment:true,user_can_add_section:false,user_can_delete_section:false,user_allowed_blocks:[]},visible:true,children:[]});
  function find(id,list=schema.blocks,parent=null){for(const b of list){if(b.id===id)return {block:b,list,parent};const f=find(id,b.children||[],b);if(f)return f;}return null;}
  function preview(b){const c=b.content||{},s=b.style||{};const css=['text-align:'+esc(s.align||'center'),'color:'+esc(s.color||'#374151')];['background','backgroundColor','padding','margin','gap','borderRadius','fontSize','fontWeight','lineHeight','letterSpacing','width','maxWidth','minHeight'].forEach(k=>{if(s[k])css.push(({backgroundColor:'background-color',borderRadius:'border-radius',fontSize:'font-size',fontWeight:'font-weight',lineHeight:'line-height',letterSpacing:'letter-spacing',maxWidth:'max-width',minHeight:'min-height'}[k]||k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()))+':'+esc(s[k]));});
  let body='';
@@ -106,7 +106,7 @@
  $('#preview').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><html><head><title>Template preview</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="bg-stone-50"><main class="mx-auto max-w-3xl space-y-4 bg-white p-8">'+schema.blocks.filter(b=>b.visible).map(b=>'<section class="rounded-xl border p-5">'+preview(b)+'</section>').join('')+'</main></body></html>');w.document.close();};
 
 
- const mediaUrls={};
+ const mediaUrls=window.CMS_MEDIA_URLS||{};
  const uploadModal=$('#upload-modal'), mediaFile=$('#media-file'), uploadButton=$('#upload-button'), uploadResult=$('#upload-result');
  let pendingMediaPurpose=null;
  inspector.addEventListener('click',e=>{
