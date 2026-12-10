@@ -486,6 +486,10 @@
             }
         }
 
+        if (block.type === 'image' && canMedia && content.media_id) {
+            html += '<button type="button" data-clear-image class="mt-3 w-full rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">Hapus gambar yang dipilih</button>';
+        }
+
         if (permissions.user_can_change_color === true && !layoutTypes.includes(block.type)) {
             html += '<label class="si-label">Warna teks</label><input class="h-10 w-full rounded-lg border border-stone-300 p-1" type="color" data-style="color" value="' + escapeHtml(style.color || '#444444') + '">';
         }
@@ -501,6 +505,16 @@
 
         inspectorTitle.textContent = labels[block.type] || block.type;
         inspector.innerHTML = html;
+        const clearImageButton = inspector.querySelector('[data-clear-image]');
+        if (clearImageButton) clearImageButton.addEventListener('click', function () {
+            if (!window.confirm('Hapus gambar dari undangan ini?')) return;
+            block.content = block.content || {};
+            block.content.media_id = null;
+            delete initialMediaByBlock[block.id];
+            notify('Gambar berhasil dilepas. Simpan perubahan untuk menerapkan.');
+            renderInspector();
+            renderPreview();
+        });
         inspectorModal.classList.add('open');
         inspectorModal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
