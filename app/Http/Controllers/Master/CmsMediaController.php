@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Http\\Controllers\\Master;
+namespace App\Http\Controllers\Master;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\CmsMedia;
-use App\\Models\\InvitationTemplate;
-use App\\Models\\WeddingInvitation;
-use Illuminate\\Http\\Request;
-use Illuminate\\Http\\UploadedFile;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Validation\\ValidationException;
+use App\Http\Controllers\Controller;
+use App\Models\CmsMedia;
+use App\Models\InvitationTemplate;
+use App\Models\WeddingInvitation;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class CmsMediaController extends Controller
 {
