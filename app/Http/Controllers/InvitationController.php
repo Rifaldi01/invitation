@@ -246,15 +246,6 @@ class InvitationController extends Controller
                 return true;
             }
 
-            $allowed = is_array($permissions['user_allowed_blocks'] ?? null)
-                ? $permissions['user_allowed_blocks']
-                : [];
-
-            if (($permissions['user_can_add_section'] ?? false) === true
-                && count(array_intersect($allowed, $allowedBlockTypes)) > 0) {
-                return true;
-            }
-
             if ($this->canUploadPurpose(
                 is_array($block['children'] ?? null) ? $block['children'] : [],
                 $allowedBlockTypes,
