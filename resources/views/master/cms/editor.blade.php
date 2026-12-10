@@ -144,7 +144,7 @@
                     <label class="cms-label">Custom CSS background halaman<textarea id="page-background-css" class="cms-input" rows="5" placeholder="background: radial-gradient(...);">{{ data_get($template->schema, 'settings.page_background.custom_css', '') }}</textarea></label>
 
                     <div class="cms-inspector-title mt-5">BACKGROUND MUSIC</div>
-                    <label class="cms-label">URL musik<input id="cover-music-url" class="cms-input" maxlength="1000" value="{{ data_get($template->schema, 'settings.cover.music_url', '') }}" placeholder="Opsional: URL MP3 / audio"></label>
+                    <label class="cms-label">URL musik<input id="cover-music-url" class="cms-input" maxlength="1000" value="{{ data_get($template->schema, 'settings.cover.music_url', '') }}" placeholder="URL MP3 / audio atau YouTube (youtube.com/watch?v=... / youtu.be/...)"></label>
                     <button type="button" class="cms-media-pick w-full" data-master-upload="cover-music">＋ Upload musik sampul</button>
                     <p id="cover-music-selected" class="cms-panel-help">{{ data_get($template->schema,'settings.cover.music_name','Belum ada musik dipilih') }}</p>
                     <p class="cms-panel-help">Musik akan mulai diputar setelah pengunjung menekan tombol Buka Undangan.</p>
