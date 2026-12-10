@@ -2,7 +2,7 @@
  const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
  const canvas=$('#block-canvas'), empty=$('#empty-canvas'), inspector=$('#block-settings'), form=$('#cms-form'), hidden=$('#schema-json');
  let schema=JSON.parse(JSON.stringify(window.CMS_INITIAL_SCHEMA||{version:3,settings:{},blocks:[]}));
- schema.settings=schema.settings||{}; schema.blocks=Array.isArray(schema.blocks)?schema.blocks:[];
+ if(!schema.settings||typeof schema.settings!=='object'||Array.isArray(schema.settings))schema.settings={}; schema.blocks=Array.isArray(schema.blocks)?schema.blocks:[];
  let selected=null,history=[],future=[],sortables=[],dragState=null;
  const mediaTypes=['image','gallery','audio','video','file'];
  const permissionMigration=Number(schema.settings.user_permissions_version||0)<1;
