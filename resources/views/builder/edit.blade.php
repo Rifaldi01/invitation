@@ -575,7 +575,7 @@
         } else if (type === 'paragraph' || type === 'html') {
             body = '<div class="prose mx-auto max-w-none leading-8">' + sanitizeHtml(c.html || '') + '</div>';
         } else if (type === 'image') {
-            body = url ? '<figure><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(c.alt || '') + '" class="mx-auto max-h-[650px] rounded-2xl object-cover">' + (c.caption ? '<figcaption class="mt-2 text-sm text-stone-500">' + escapeHtml(c.caption) + '</figcaption>' : '') + '</figure>' : '<div class="rounded-xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-400">Gambar belum ditambahkan</div>';
+            body = url ? '<figure><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(c.alt || '') + '" class="mx-auto max-h-[650px] object-cover" style="border-radius:' + escapeHtml(style.borderRadius || '16px') + '">' + (c.caption ? '<figcaption class="mt-2 text-sm text-stone-500">' + escapeHtml(c.caption) + '</figcaption>' : '') + '</figure>' : '<div class="rounded-xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-400">Gambar belum ditambahkan</div>';
         } else if (type === 'audio') {
             body = url ? '<audio controls preload="none" class="mx-auto w-full max-w-md" ' + (c.loop ? 'loop' : '') + '><source src="' + escapeHtml(url) + '"></audio>' : '<div class="rounded-xl border border-dashed border-stone-300 p-5 text-center text-sm text-stone-400">Musik belum ditambahkan</div>';
         } else if (type === 'video') {
