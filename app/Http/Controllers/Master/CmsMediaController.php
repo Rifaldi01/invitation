@@ -33,7 +33,7 @@ class CmsMediaController extends Controller
         $mime = $file->getMimeType();
         $allowed = [
             'image' => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-            'audio' => ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/x-m4a'],
+            'audio' => ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/x-aac', 'audio/x-m4a'],
             'video' => ['video/mp4', 'video/webm', 'video/quicktime'],
             'document' => ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
         ];
