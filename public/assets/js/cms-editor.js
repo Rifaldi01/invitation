@@ -168,31 +168,63 @@
 
  const mediaUrls=window.CMS_MEDIA_URLS||{};
  const uploadModal=$('#upload-modal'), mediaFile=$('#media-file'), uploadButton=$('#upload-button'), uploadResult=$('#upload-result');
- let pendingMediaPurpose=null;
+ let pendingMediaPurpose=null,pendingMasterTarget=null;
+ function openMediaUpload(purpose,target=null){
+   pendingMediaPurpose=purpose;pendingMasterTarget=target;mediaFile.value='';
+   if(['image','gallery','cover_image','page_background_image'].includes(purpose))mediaFile.accept='image/jpeg,image/png,image/webp,image/gif';
+   else if(['video','cover_video','page_background_video'].includes(purpose))mediaFile.accept='video/mp4,video/webm,video/quicktime';
+   else if(['audio','cover_music'].includes(purpose))mediaFile.accept='audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/x-m4a';
+   else mediaFile.accept='.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
+   uploadResult.textContent='Pilih file yang sesuai. Maksimal ukuran mengikuti konfigurasi server.';
+   uploadModal.classList.remove('hidden');
+ }
  inspector.addEventListener('click',e=>{
    const button=e.target.closest('[data-media-upload]');if(!button)return;
-   pendingMediaPurpose=button.dataset.mediaUpload;
-   mediaFile.value='';
-   mediaFile.accept=pendingMediaPurpose==='image'||pendingMediaPurpose==='gallery'?'image/jpeg,image/png,image/webp,image/gif':pendingMediaPurpose==='audio'?'audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac':pendingMediaPurpose==='video'?'video/mp4,video/webm,video/quicktime':'.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
-   uploadResult.textContent='Pilih file yang sesuai dengan jenis komponen.';
-   uploadModal.classList.remove('hidden');
+   openMediaUpload(button.dataset.mediaUpload);
+ });
+ document.addEventListener('click',e=>{
+   const button=e.target.closest('[data-master-upload]');if(!button)return;
+   const target=button.dataset.masterUpload;
+   const purpose=target==='cover-music'?'cover_music':target==='cover-background'?'cover_image':'page_background_image';
+   openMediaUpload(purpose,target);
  });
  $('#close-upload').addEventListener('click',()=>uploadModal.classList.add('hidden'));
  uploadButton.addEventListener('click',async()=>{
    const file=mediaFile.files&&mediaFile.files[0];if(!file){uploadResult.textContent='Pilih file terlebih dahulu.';return;}
-   const data=new FormData();data.append('file',file);data.append('purpose',pendingMediaPurpose||'image');
+   const purposeMap={cover_image:'image',page_background_image:'image',cover_video:'video',page_background_video:'video',cover_music:'audio'};
+   const purpose=purposeMap[pendingMediaPurpose]||pendingMediaPurpose||'image';
+   const data=new FormData();data.append('file',file);data.append('purpose',purpose);
    uploadButton.disabled=true;uploadResult.textContent='Mengunggah media...';
    try{
      const response=await fetch(window.CMS_UPLOAD_URL,{method:'POST',headers:{'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content,'Accept':'application/json'},body:data});
      const result=await response.json().catch(()=>({}));
      if(!response.ok)throw new Error(result.message||(result.errors&&result.errors.file?result.errors.file[0]:'Upload gagal.'));
-     const found=selected?find(selected):null;if(!found)throw new Error('Pilih blok terlebih dahulu.');
-     snapshot();found.block.content=found.block.content||{};
-     if(pendingMediaPurpose==='gallery'){
-       found.block.content.items=Array.isArray(found.block.content.items)?found.block.content.items:[];
-       found.block.content.items.push({media_id:result.id,alt:file.name});
+     snapshot();
+     if(pendingMasterTarget){
+       schema.settings=schema.settings||{};
+       if(pendingMasterTarget==='cover-music'){
+         schema.settings.cover=schema.settings.cover||{};
+         Object.assign(schema.settings.cover,{music_url:result.url,music_media_id:result.id,music_name:result.name});
+         $('#cover-music-url').value=result.url;$('#cover-music-selected').textContent='Musik: '+result.name;
+       }else{
+         const key=pendingMasterTarget==='cover-background'?'cover':'page_background';
+         schema.settings[key]=schema.settings[key]||{};
+         const isVideo=result.type==='video';
+         if(key==='cover'){
+           Object.assign(schema.settings.cover,{background_image_url:result.url,background_media_id:result.id,background_image_name:result.name,background_type:isVideo?'video':'image'});
+           $('#cover-background-image').value=result.url;$('#cover-background-type').value=isVideo?'video':'image';$('#cover-background-selected').textContent='Background: '+result.name;
+         }else{
+           Object.assign(schema.settings.page_background,{url:result.url,media_id:result.id,name:result.name,type:isVideo?'video':'image'});
+           $('#page-background-url').value=result.url;$('#page-background-type').value=isVideo?'video':'image';$('#page-background-selected').textContent='Background: '+result.name;
+         }
+       }
      }else{
-       found.block.content.media_id=result.id;
+       const found=selected?find(selected):null;if(!found)throw new Error('Pilih blok terlebih dahulu.');
+       found.block.content=found.block.content||{};
+       if(pendingMediaPurpose==='gallery'){
+         found.block.content.items=Array.isArray(found.block.content.items)?found.block.content.items:[];
+         found.block.content.items.push({media_id:result.id,alt:file.name});
+       }else found.block.content.media_id=result.id;
      }
      mediaUrls[result.id]=result.url;
      uploadResult.textContent='Upload berhasil: '+result.name;
