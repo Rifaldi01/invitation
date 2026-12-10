@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Models\CmsMedia;
 use App\Models\InvitationTemplate;
 use App\Models\TemplateRevision;
 use App\Services\BlockValidator;
@@ -34,7 +35,9 @@ class CmsTemplateController extends Controller
             'schema' => ['version' => 1, 'settings' => [], 'blocks' => $this->starterBlocks()],
         ]);
 
-        return view('master.cms.editor', compact('template'));
+        $mediaUrls = [];
+
+        return view('master.cms.editor', compact('template', 'mediaUrls'));
     }
 
     public function edit(Request $request, InvitationTemplate $template)
@@ -54,7 +57,26 @@ class CmsTemplateController extends Controller
         }
         $template->setAttribute('schema', $schema);
 
-        return view('master.cms.editor', compact('template'));
+        $mediaIds = [];
+        $collectMediaIds = function (array $blocks) use (&$collectMediaIds, &$mediaIds): void {
+            foreach ($blocks as $block) {
+                $content = is_array($block['content'] ?? null) ? $block['content'] : [];
+                if (! empty($content['media_id'])) {
+                    $mediaIds[] = (int) $content['media_id'];
+                }
+                foreach (is_array($content['items'] ?? null) ? $content['items'] : [] as $item) {
+                    if (! empty($item['media_id'])) {
+                        $mediaIds[] = (int) $item['media_id'];
+                    }
+                }
+                $children = is_array($block['children'] ?? null) ? $block['children'] : [];
+                $collectMediaIds($children);
+            }
+        };
+        $collectMediaIds(is_array($schema['blocks'] ?? null) ? $schema['blocks'] : []);
+        $mediaUrls = CmsMedia::whereIn('id', array_unique($mediaIds))->pluck('url', 'id')->all();
+
+        return view('master.cms.editor', compact('template', 'mediaUrls'));
     }
 
     public function store(Request $request, BlockValidator $validator)
