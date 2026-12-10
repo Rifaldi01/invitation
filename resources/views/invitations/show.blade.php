@@ -28,6 +28,24 @@
         $pageBackgroundUrl = is_string($pageBackground['url'] ?? null) && preg_match('~^(https?://|/storage/)~i', $pageBackground['url']) ? $pageBackground['url'] : null;
         $pageBackgroundCss = is_string($pageBackground['custom_css'] ?? null) ? $pageBackground['custom_css'] : '';
         $musicUrl = is_string($cover['music_url'] ?? null) && preg_match('~^(https?://|/storage/)~i', $cover['music_url']) ? $cover['music_url'] : null;
+        // YouTube links are handled through an embedded player, not an HTML audio source.
+        $youtubeMusicId = null;
+        if ($musicUrl) {
+            $musicHost = strtolower((string) parse_url($musicUrl, PHP_URL_HOST));
+            $musicPath = (string) parse_url($musicUrl, PHP_URL_PATH);
+            $musicQuery = [];
+            parse_str((string) parse_url($musicUrl, PHP_URL_QUERY), $musicQuery);
+            if (in_array($musicHost, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'], true)) {
+                $candidate = $musicQuery['v'] ?? null;
+                if (! $candidate && preg_match('~^/(?:embed|shorts|live)/([A-Za-z0-9_-]{11})~', $musicPath, $match)) {
+                    $candidate = $match[1];
+                }
+                $youtubeMusicId = is_string($candidate) && preg_match('/^[A-Za-z0-9_-]{11}$/', $candidate) ? $candidate : null;
+            } elseif ($musicHost === 'youtu.be') {
+                $candidate = trim($musicPath, '/');
+                $youtubeMusicId = preg_match('/^[A-Za-z0-9_-]{11}$/', $candidate) ? $candidate : null;
+            }
+        }
         $coverTitle = is_string($cover['title'] ?? null) ? $cover['title'] : 'The Wedding Of';
         $coverSubtitle = is_string($cover['subtitle'] ?? null) ? $cover['subtitle'] : $invitation->title;
         $coverButton = is_string($cover['button_text'] ?? null) ? $cover['button_text'] : 'Buka Undangan';
@@ -53,8 +71,11 @@
 @elseif($pageBackgroundUrl && $pageBackgroundType==='video')
     <video src="{{ $pageBackgroundUrl }}" class="pointer-events-none fixed inset-0 z-0 h-full w-full object-cover" autoplay muted loop playsinline aria-hidden="true"></video>
 @endif
-@if($musicUrl)
+@if($musicUrl && ! $youtubeMusicId)
     <audio id="si-cover-music" src="{{ $musicUrl }}" loop preload="none"></audio>
+@endif
+@if($youtubeMusicId)
+    <div id="si-youtube-music" class="pointer-events-none fixed -left-[9999px] top-0 h-px w-px overflow-hidden" aria-hidden="true"></div>
 @endif
 <section id="si-cover" class="fixed inset-0 z-50 flex min-h-screen items-center justify-center overflow-hidden px-6 py-12 text-center">
     @if($coverImage && $coverBackgroundType==='image')
@@ -102,12 +123,26 @@
     const openButton = document.getElementById('si-open-invitation');
     const content = document.getElementById('si-invitation-content');
     const music = document.getElementById('si-cover-music');
+    const youtubeMusic = document.getElementById('si-youtube-music');
+    const youtubeMusicId = @json($youtubeMusicId);
     if (!cover || !openButton || !content) return;
     openButton.addEventListener('click', function () {
         cover.classList.add('si-open','is-hidden');
         content.classList.add('is-visible');
         window.setTimeout(function () { cover.remove(); }, 750);
         if (music) music.play().catch(function () {});
+        // Start YouTube playback only in the visitor's explicit button-click gesture.
+        if (youtubeMusic && youtubeMusicId) {
+            const player = document.createElement('iframe');
+            player.width = '1';
+            player.height = '1';
+            player.title = 'Background music';
+            player.allow = 'autoplay; encrypted-media';
+            player.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(youtubeMusicId)
+                + '?autoplay=1&loop=1&playlist=' + encodeURIComponent(youtubeMusicId)
+                + '&controls=0&playsinline=1&rel=0';
+            youtubeMusic.appendChild(player);
+        }
     });
 })();
 </script>
