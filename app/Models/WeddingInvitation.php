@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WeddingInvitation extends Model
 {
@@ -30,6 +31,11 @@ class WeddingInvitation extends Model
     public function template(): BelongsTo
     {
         return $this->belongsTo(InvitationTemplate::class, 'template_id');
+    }
+
+    public function recipients(): HasMany
+    {
+        return $this->hasMany(InvitationRecipient::class, 'wedding_invitation_id');
     }
 
     public function getUrlAttribute(): string
