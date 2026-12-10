@@ -49,9 +49,9 @@
 </head>
 <body class="min-h-screen text-stone-800">
 @if($pageBackgroundUrl && $pageBackgroundType==='image')
-    <img src="{{ $pageBackgroundUrl }}" alt="" class="fixed inset-0 -z-10 h-full w-full object-cover" aria-hidden="true">
+    <img src="{{ $pageBackgroundUrl }}" alt="" class="pointer-events-none fixed inset-0 z-0 h-full w-full object-cover" aria-hidden="true">
 @elseif($pageBackgroundUrl && $pageBackgroundType==='video')
-    <video src="{{ $pageBackgroundUrl }}" class="fixed inset-0 -z-10 h-full w-full object-cover" autoplay muted loop playsinline aria-hidden="true"></video>
+    <video src="{{ $pageBackgroundUrl }}" class="pointer-events-none fixed inset-0 z-0 h-full w-full object-cover" autoplay muted loop playsinline aria-hidden="true"></video>
 @endif
 @if($musicUrl)
     <audio id="si-cover-music" src="{{ $musicUrl }}" loop preload="none"></audio>
@@ -74,7 +74,7 @@
         <button id="si-open-invitation" type="button" class="mt-9 rounded-full border border-current px-8 py-3 text-sm font-semibold tracking-wide transition hover:bg-white hover:text-emerald-950">{{ $coverButton }}</button>
     </div>
 </section>
-<main id="si-invitation-content" class="mx-auto max-w-4xl px-4 py-8 md:px-8">
+<main id="si-invitation-content" class="relative z-10 mx-auto max-w-4xl px-4 py-8 md:px-8">
     @if(count($blocks))
         @foreach($blocks as $block)
             @if($block['visible'] ?? true)
