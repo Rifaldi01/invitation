@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+Route::get('/i/{slug}/g/{token}', [InvitationController::class, 'showGuest'])->name('invitation.guest');
 Route::get('/i/{slug}', [InvitationController::class, 'show'])->name('invitation.show');
 Route::domain('{subdomain}.'.config('invitation.domain'))->get('/', [InvitationController::class, 'show'])->name('invitation.subdomain');
 
@@ -20,6 +21,9 @@ Route::middleware(['auth', 'verified', EnsureActiveAccount::class])->group(funct
     Route::get('/builder/{invitation}/edit', [InvitationController::class, 'edit'])->name('builder.edit');
     Route::put('/builder/{invitation}', [InvitationController::class, 'update'])->name('builder.update');
     Route::post('/builder/{invitation}/media', [InvitationController::class, 'uploadMedia'])->name('builder.media.store');
+    Route::get('/builder/{invitation}/recipients', [InvitationController::class, 'recipients'])->name('builder.recipients.index');
+    Route::post('/builder/{invitation}/recipients', [InvitationController::class, 'storeRecipients'])->name('builder.recipients.store');
+    Route::delete('/builder/{invitation}/recipients/{recipient}', [InvitationController::class, 'destroyRecipient'])->name('builder.recipients.destroy');
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [PlatformController::class, 'admin'])->name('dashboard');
