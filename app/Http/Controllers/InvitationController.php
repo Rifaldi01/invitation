@@ -277,6 +277,11 @@ class InvitationController extends Controller
             $slug = $base.'-'.$n++;
         }
 
+        // Keep personal URLs valid after a guest list has been generated.
+        if ($invitation->recipients()->exists()) {
+            $slug = $invitation->slug;
+        }
+
         if (! empty($data['blocks_json'])) {
             try {
                 $incoming = json_decode($data['blocks_json'], true, 512, JSON_THROW_ON_ERROR);
