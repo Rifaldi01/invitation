@@ -122,25 +122,12 @@
 <div id="si-toast" class="si-toast hidden" role="status"></div>
 <input type="file" id="si-file-picker" class="hidden">
 
-@php
-    $rootPermissions = data_get(
-        $invitation->template_snapshot,
-        'schema.settings.user_permissions',
-        [
-            'user_can_add_section' => false,
-            'user_can_delete_section' => false,
-            'user_allowed_blocks' => [],
-        ]
-    );
-@endphp
-
 <script>
 (function () {
     'use strict';
 
     const initialBlocks = @json($invitation->blocks ?? []);
     const blocks = JSON.parse(JSON.stringify(Array.isArray(initialBlocks) ? initialBlocks : []));
-    const rootPermissions = @json($rootPermissions);
     const form = document.getElementById('invitation-editor');
     const hidden = document.getElementById('blocks-json');
     const tree = document.getElementById('block-tree');
@@ -204,65 +191,17 @@
     function newId() {
         return 'user-' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
     }
-    function allowedFor(parent) {
-        const permissions = parent && parent.permissions ? parent.permissions : rootPermissions;
-        return permissions && permissions.user_can_add_section === true && Array.isArray(permissions.user_allowed_blocks)
-            ? permissions.user_allowed_blocks.filter(function (type) { return Object.prototype.hasOwnProperty.call(labels, type) && !['section','container','row','column','card','columns'].includes(type); })
-            : [];
-    }
-    function createBlock(type) {
-        const mediaTypes = ['image','gallery','audio','video','file'];
-        return {
-            id:newId(),
-            type:type,
-            content:JSON.parse(JSON.stringify(defaults[type] || {})),
-            style:{align:'center'},
-            permissions:{
-                user_can_edit_text:true,
-                user_can_replace_image:mediaTypes.includes(type),
-                user_can_change_color:false,
-                user_can_change_alignment:false,
-                user_can_add_section:false,
-                user_can_delete_section:false,
-                user_allowed_blocks:[]
-            },
-            visible:true,
-            children:[]
-        };
-    }
-
-    function renderTree(items, parent, depth) {
+    function renderTree(items, depth) {
         let html = '';
-        if (!parent) {
-            const rootAllowed = allowedFor(null);
-            if (rootAllowed.length) {
-                html += '<div class="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="text-[10px] font-bold uppercase tracking-wider text-emerald-900">Tambah komponen ke halaman</div><div class="si-add-list">';
-                rootAllowed.forEach(function (type) { html += '<button type="button" data-add-root="1" data-add-type="' + escapeHtml(type) + '">＋ ' + escapeHtml(labels[type]) + '</button>'; });
-                html += '</div></div>';
-            }
-        }
         (items || []).forEach(function (block) {
             const active = String(block.id) === String(selectedId);
-            const parentCanDelete = parent ? !!(parent.permissions && parent.permissions.user_can_delete_section === true) : rootPermissions.user_can_delete_section === true;
+            const nested = Array.isArray(block.children) && block.children.length > 0;
             html += '<div class="si-tree-item ' + (active ? 'active' : '') + '" data-tree-id="' + escapeHtml(block.id) + '">';
             html += '<div class="flex items-center justify-between gap-2">';
             html += '<button type="button" data-select="' + escapeHtml(block.id) + '" class="min-w-0 flex-1 truncate text-left text-xs font-bold text-stone-700">' + escapeHtml(labels[block.type] || block.type) + '</button>';
-            html += '<span class="text-[9px] text-stone-400">' + (block.visible === false ? 'Tersembunyi' : 'Aktif') + '</span>';
-            if (parentCanDelete) html += '<button type="button" data-remove="' + escapeHtml(block.id) + '" class="rounded-md px-2 py-1 text-[10px] text-rose-600" title="Hapus komponen">Hapus</button>';
+            html += '<span class="text-[9px] text-stone-400">' + (nested ? 'Layout' : 'Konten') + '</span>';
             html += '</div>';
-            if (Array.isArray(block.children) && block.children.length) {
-                html += '<div class="si-tree-children">' + renderTree(block.children, block, depth + 1) + '</div>';
-            }
-            const allowed = allowedFor(block);
-            if (allowed.length) {
-                html += '<div class="mt-2 border-t border-dashed border-stone-200 pt-2">';
-                html += '<div class="text-[9px] font-bold uppercase tracking-wider text-emerald-800">Tambah ke ' + escapeHtml(labels[block.type] || block.type) + '</div>';
-                html += '<div class="si-add-list">';
-                allowed.forEach(function (type) {
-                    html += '<button type="button" data-add-parent="' + escapeHtml(block.id) + '" data-add-type="' + escapeHtml(type) + '">＋ ' + escapeHtml(labels[type]) + '</button>';
-                });
-                html += '</div></div>';
-            }
+            if (nested) html += '<div class="si-tree-children">' + renderTree(block.children, (depth || 0) + 1) + '</div>';
             html += '</div>';
         });
         return html;
@@ -289,14 +228,15 @@
         const content = block.content || {};
         const style = block.style || {};
         const permissions = block.permissions || {};
-        const canText = permissions.user_can_edit_text === true;
-        const canMedia = permissions.user_can_replace_image === true;
+        const layoutTypes = ['section','container','row','column','card','columns'];
+        const mediaTypes = ['image','gallery','audio','video','file'];
+        const canText = !layoutTypes.includes(block.type) && permissions.user_can_edit_text !== false;
+        const canMedia = mediaTypes.includes(block.type) && permissions.user_can_replace_image !== false;
         let html = '<div class="mb-3 rounded-xl bg-[#f5f0e7] p-3"><div class="text-xs font-bold text-emerald-900">' + escapeHtml(labels[block.type] || block.type) + '</div><div class="si-muted mt-1">Pengaturan mengikuti izin yang diberikan Master.</div></div>';
 
         if (canText) {
             if (block.type === 'heading') {
                 html += field('Teks judul', 'text', content.text);
-                html += '<label class="si-label">Ukuran heading</label><select class="si-field" data-field="level">' + ['h1','h2','h3','h4'].map(function (v) { return '<option value="' + v + '" ' + ((content.level || 'h2') === v ? 'selected' : '') + '>' + v.toUpperCase() + '</option>'; }).join('') + '</select>';
             } else if (block.type === 'paragraph' || block.type === 'html') {
                 html += textarea('Isi teks / HTML', 'html', content.html);
             } else if (block.type === 'image') {
@@ -315,11 +255,6 @@
             } else if (block.type === 'countdown') {
                 html += field('Judul countdown', 'label', content.label);
                 html += field('Tanggal acara', 'date', content.date, 'date');
-            } else if (block.type === 'spacer') {
-                html += field('Tinggi (px)', 'height', content.height || 40, 'number');
-            } else if (['section','container','row','column','card','columns'].includes(block.type)) {
-                html += field('Label', 'label', content.label);
-                if (['row','columns'].includes(block.type)) html += field('Jumlah kolom', 'columns', content.columns || 2, 'number');
             } else if (block.type === 'gallery') {
                 html += '<div class="si-muted">Tambahkan beberapa foto ke galeri. Foto yang diunggah akan menjadi bagian dari undangan Anda.</div>';
             }
@@ -340,18 +275,17 @@
             }
         }
 
-        if (permissions.user_can_change_color === true) {
+        if (permissions.user_can_change_color === true && !layoutTypes.includes(block.type)) {
             html += '<label class="si-label">Warna teks</label><input class="h-10 w-full rounded-lg border border-stone-300 p-1" type="color" data-style="color" value="' + escapeHtml(style.color || '#444444') + '">';
         }
-        if (permissions.user_can_change_alignment === true) {
+        if (permissions.user_can_change_alignment === true && !layoutTypes.includes(block.type)) {
             html += '<label class="si-label">Perataan</label><select class="si-field" data-style="align">' + [['left','Kiri'],['center','Tengah'],['right','Kanan'],['justify','Rata kiri-kanan']].map(function (pair) { return '<option value="' + pair[0] + '" ' + ((style.align || 'center') === pair[0] ? 'selected' : '') + '>' + pair[1] + '</option>'; }).join('') + '</select>';
         }
 
-        if (permissions.user_can_edit_text !== true && !canMedia && permissions.user_can_change_color !== true && permissions.user_can_change_alignment !== true) {
-            html += '<p class="mt-3 rounded-lg bg-stone-50 p-3 text-xs text-stone-500">Master mengunci pengaturan komponen ini.</p>';
-        }
-        if (found.parent && found.parent.permissions && found.parent.permissions.user_can_delete_section === true) {
-            html += '<button type="button" data-delete-selected class="mt-4 w-full rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Hapus komponen ini</button>';
+        if (!canText && !canMedia && permissions.user_can_change_color !== true && permissions.user_can_change_alignment !== true) {
+            html += '<p class="mt-3 rounded-lg bg-stone-50 p-3 text-xs text-stone-500">' +
+                (layoutTypes.includes(block.type) ? 'Struktur dan tata letak bagian ini dikelola oleh Master.' : 'Master mengunci pengeditan komponen ini.') +
+                '</p>';
         }
 
         inspectorTitle.textContent = labels[block.type] || block.type;
@@ -445,7 +379,7 @@
         previewContent.innerHTML = blocks.map(renderPreviewBlock).join('');
     }
     function draw() {
-        tree.innerHTML = renderTree(blocks, null, 0);
+        tree.innerHTML = renderTree(blocks, 0);
         document.getElementById('no-blocks').classList.toggle('hidden', blocks.length > 0);
         renderInspector();
         renderPreview();
@@ -484,50 +418,10 @@
     }
 
     tree.addEventListener('click', function (event) {
-        const rootAddButton = event.target.closest('[data-add-root]');
-        if (rootAddButton) {
-            const type = rootAddButton.dataset.addType;
-            if (!allowedFor(null).includes(type)) { notify('Komponen utama ini tidak diizinkan Master.', true); return; }
-            const created = createBlock(type);
-            blocks.push(created);
-            selectedId = created.id;
-            draw();
-            notify((labels[type] || type) + ' berhasil ditambahkan ke halaman.');
-            return;
-        }
-        const addButton = event.target.closest('[data-add-parent]');
-        if (addButton) {
-            const parent = findBlock(addButton.dataset.addParent);
-            if (!parent) return;
-            const type = addButton.dataset.addType;
-            if (!allowedFor(parent.block).includes(type)) {
-                notify('Komponen ini tidak diizinkan Master.', true);
-                return;
-            }
-            parent.block.children = Array.isArray(parent.block.children) ? parent.block.children : [];
-            const created = createBlock(type);
-            parent.block.children.push(created);
-            selectedId = created.id;
-            draw();
-            notify((labels[type] || type) + ' berhasil ditambahkan.');
-            return;
-        }
-        const removeButton = event.target.closest('[data-remove]');
-        if (removeButton) {
-            const found = findBlock(removeButton.dataset.remove);
-            if (!found) return;
-            const canDelete = found.parent ? !!(found.parent.permissions && found.parent.permissions.user_can_delete_section === true) : rootPermissions.user_can_delete_section === true;
-            if (!canDelete) return;
-            found.list.splice(found.index, 1);
-            if (selectedId === removeButton.dataset.remove) selectedId = null;
-            draw();
-            return;
-        }
         const selectButton = event.target.closest('[data-select]');
-        if (selectButton) {
-            selectedId = selectButton.dataset.select;
-            draw();
-        }
+        if (!selectButton) return;
+        selectedId = selectButton.dataset.select;
+        draw();
     });
 
     inspector.addEventListener('input', function (event) {
