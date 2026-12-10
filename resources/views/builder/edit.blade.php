@@ -475,8 +475,8 @@
         if (!found) return;
         const block = found.block;
         block.content = block.content || {};
-        if (block.type === 'paragraph' || block.type === 'html') block.content.html = '<p>' + escapeHtml(target.innerText).replace(/\\n/g, '</p><p>') + '</p>';
-        else if (block.type === 'quote') block.content.text = target.innerText.replace(/^“|”$/g, '').trim();
+        if (block.type === 'paragraph' || block.type === 'html') block.content.html = '<p>' + escapeHtml(target.innerText).replace(/\n/g, '</p><p>') + '</p>';
+        else if (block.type === 'quote') block.content.text = target.innerText.split('\n')[0].replace(/^“|”$/g, '').trim();
         else if (block.type === 'file') block.content.label = target.innerText.trim();
         else if (block.type === 'countdown') block.content.label = target.innerText.trim();
         else block.content.text = target.innerText;
@@ -497,8 +497,8 @@
         const found = blockElement ? findBlock(blockElement.dataset.blockId) : null;
         if (found) {
             const block = found.block;
-            if (block.type === 'paragraph' || block.type === 'html') block.content.html = '<p>' + escapeHtml(target.innerText).replace(/\\n/g, '</p><p>') + '</p>';
-            else if (block.type === 'quote') block.content.text = target.innerText.replace(/^“|”$/g, '').trim();
+            if (block.type === 'paragraph' || block.type === 'html') block.content.html = '<p>' + escapeHtml(target.innerText).replace(/\n/g, '</p><p>') + '</p>';
+            else if (block.type === 'quote') block.content.text = target.innerText.split('\n')[0].replace(/^“|”$/g, '').trim();
             else if (block.type === 'file') block.content.label = target.innerText.trim();
             else if (block.type === 'countdown') block.content.label = target.innerText.trim();
             else block.content.text = target.innerText;
