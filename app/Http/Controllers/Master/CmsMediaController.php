@@ -58,19 +58,44 @@ class CmsMediaController extends Controller
      */
     private function isMp3File(UploadedFile $file): bool
     {
-        $handle = @fopen($file->getRealPath(), 'rb');
+        $path = $file->getRealPath() ?: $file->getPathname();
+        $handle = @fopen($path, 'rb');
+
         if (! $handle) {
             return false;
         }
 
-        $header = fread($handle, 3);
+        // Read enough data to find an MPEG frame even when the file has
+        // ID3 metadata or a large metadata header.
+        $data = fread($handle, 65536);
         fclose($handle);
 
-        // ID3 metadata header or an MPEG audio frame sync word.
-        return $header === 'ID3'
-            || (strlen($header) >= 2
-                && ord($header[0]) === 0xFF
-                && (ord($header[1]) & 0xE0) === 0xE0);
+        if (! is_string($data) || $data === '') {
+            return false;
+        }
+
+        if (str_starts_with($data, 'ID3')) {
+            return true;
+        }
+
+        $length = strlen($data);
+        for ($i = 0; $i < $length - 1; $i++) {
+            $first = ord($data[$i]);
+            $second = ord($data[$i + 1]);
+
+            // MPEG audio frame sync, valid layer and non-reserved bitrate.
+            if (
+                $first === 0xFF
+                && ($second & 0xE0) === 0xE0
+                && (($second >> 1) & 0x03) !== 0
+                && (($second >> 4) & 0x0F) !== 0
+                && (($second >> 4) & 0x0F) !== 0x0F
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function index(Request $request)
@@ -112,12 +137,13 @@ class CmsMediaController extends Controller
         $mime = $file->getMimeType();
         $purpose = $request->input('purpose');
         $extension = strtolower($file->getClientOriginalExtension());
+        $originalExtension = strtolower(pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION));
 
-        // Some PHP/Fileinfo installations report valid MP3 uploads as
-        // application/octet-stream. Verify the actual MP3 header before normalizing.
+        // Fileinfo can misclassify MP3 files as video on some PHP installations.
+        // Only normalize the MIME when the uploaded content has an MP3 signature.
         if (
             in_array($purpose, ['audio', 'cover_music'], true)
-            && $extension === 'mp3'
+            && in_array($extension ?: $originalExtension, ['mp3'], true)
             && $this->isMp3File($file)
         ) {
             $mime = 'audio/mpeg';
