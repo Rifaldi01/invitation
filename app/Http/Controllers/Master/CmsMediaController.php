@@ -28,7 +28,7 @@ class CmsMediaController extends Controller
     public function store(Request $request)
     {
         $this->authorizeMaster($request);
-        $request->validate(['file' => ['required', 'file', 'max:51200'], 'purpose' => ['nullable', 'in:image,gallery,audio,video,file']]);
+        $request->validate(['file' => ['required', 'file', 'max:51200'], 'purpose' => ['nullable', 'in:image,gallery,audio,video,file,cover_image,page_background_image,cover_video,page_background_video,cover_music']]);
         $file = $request->file('file');
         $mime = $file->getMimeType();
         $allowed = [
@@ -47,7 +47,10 @@ class CmsMediaController extends Controller
         if (! $type) {
             throw ValidationException::withMessages(['file' => 'Format file tidak diizinkan. Gunakan gambar, audio, video, PDF, DOCX, XLSX, atau PPTX yang didukung.']);
         }
-        $expectedType = $request->input('purpose') === 'gallery' ? 'image' : ($request->input('purpose') === 'file' ? 'document' : $request->input('purpose'));
+        $purpose = $request->input('purpose');
+        $expectedType = in_array($purpose, ['gallery', 'cover_image', 'page_background_image'], true) ? 'image'
+            : (in_array($purpose, ['cover_video', 'page_background_video'], true) ? 'video'
+                : ($purpose === 'cover_music' ? 'audio' : ($purpose === 'file' ? 'document' : $purpose)));
         if ($expectedType && $expectedType !== $type) {
             throw ValidationException::withMessages(['file' => 'Jenis file tidak sesuai dengan blok yang sedang diedit.']);
         }
