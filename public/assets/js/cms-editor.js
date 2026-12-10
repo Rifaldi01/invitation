@@ -140,6 +140,19 @@
    }catch(error){uploadResult.textContent=error.message||'Upload gagal.';}
    finally{uploadButton.disabled=false;}
  });
- form.addEventListener('submit',()=>{schema.version=3;schema.settings.user_permissions_version=1;hidden.value=JSON.stringify(schema);});
+ form.addEventListener('submit',()=>{
+   schema.version=3;
+   schema.settings.user_permissions_version=1;
+   schema.settings.cover={
+     background_color:$('#cover-background-color')?.value||'#183b32',
+     text_color:$('#cover-text-color')?.value||'#f5f0e7',
+     title:$('#cover-title')?.value||'The Wedding Of',
+     subtitle:$('#cover-subtitle')?.value||'',
+     button_text:$('#cover-button-text')?.value||'Buka Undangan',
+     background_image_url:$('#cover-background-image')?.value.trim()||'',
+     music_url:$('#cover-music-url')?.value.trim()||''
+   };
+   hidden.value=JSON.stringify(schema);
+ });
  draw();drawInspector();
 })();
