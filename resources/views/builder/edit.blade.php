@@ -123,6 +123,7 @@
 <input type="file" id="si-file-picker" class="hidden">
 
 <script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
+<script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
 <script>
 (function () {
     'use strict';
@@ -218,6 +219,34 @@
     function uploadControl(purpose, text, multiple) {
         return '<div class="mt-3 rounded-xl border border-dashed border-emerald-200 bg-emerald-50 p-3"><div class="text-xs font-bold text-emerald-900">' + escapeHtml(text) + '</div><p class="si-muted mt-1">File akan disimpan pada media milik undangan ini.</p><button type="button" class="si-button si-button-primary mt-2" data-upload="' + purpose + '" data-multiple="' + (multiple ? '1' : '0') + '">＋ Upload ' + escapeHtml(text) + '</button></div>';
     }
+    function initRichTextEditor(block) {
+        const textarea = document.getElementById('si-richtext-editor');
+        if (!textarea || !window.tinymce) return;
+        window.tinymce.remove('#si-richtext-editor');
+        window.tinymce.init({
+            selector: '#si-richtext-editor',
+            license_key: 'gpl',
+            height: 300,
+            menubar: false,
+            branding: false,
+            promotion: false,
+            plugins: 'lists link autolink code',
+            toolbar: 'undo redo | blocks | bold italic underline | forecolor | alignleft aligncenter alignright | bullist numlist | link | removeformat',
+            block_formats: 'Paragraf=p; Heading 2=h2; Heading 3=h3; Heading 4=h4',
+            content_style: 'body{font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.7;color:#252525} p{margin:0 0 10px}',
+            setup: function (editor) {
+                editor.on('init', function () {
+                    editor.setContent(block.content && block.content.html ? block.content.html : '');
+                });
+                editor.on('change keyup undo redo', function () {
+                    block.content = block.content || {};
+                    block.content.html = editor.getContent();
+                    renderPreview();
+                });
+            }
+        });
+    }
+
     function renderInspector() {
         const found = selectedId ? findBlock(selectedId) : null;
         if (!found) {
@@ -239,7 +268,9 @@
             if (block.type === 'heading') {
                 html += field('Teks judul', 'text', content.text);
             } else if (block.type === 'paragraph' || block.type === 'html') {
-                html += textarea('Isi teks / HTML', 'html', content.html);
+                html += '<label class="si-label">Konten rich text</label>';
+                html += '<textarea id="si-richtext-editor" class="si-field" rows="12">' + escapeHtml(content.html || '') + '</textarea>';
+                html += '<p class="si-muted mt-2">Gunakan toolbar untuk format teks, heading, daftar, tautan, dan perataan.</p>';
             } else if (block.type === 'image') {
                 html += field('Teks alternatif', 'alt', content.alt);
                 html += field('Keterangan foto', 'caption', content.caption);
@@ -291,6 +322,9 @@
 
         inspectorTitle.textContent = labels[block.type] || block.type;
         inspector.innerHTML = html;
+        if (canText && (block.type === 'paragraph' || block.type === 'html')) {
+            initRichTextEditor(block);
+        }
     }
 
     function sanitizeHtml(value) {
