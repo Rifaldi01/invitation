@@ -3,7 +3,7 @@
  const canvas=$('#block-canvas'), empty=$('#empty-canvas'), inspector=$('#block-settings'), form=$('#cms-form'), hidden=$('#schema-json');
  let schema=JSON.parse(JSON.stringify(window.CMS_INITIAL_SCHEMA||{version:3,settings:{},blocks:[]}));
  schema.settings=schema.settings||{}; schema.blocks=Array.isArray(schema.blocks)?schema.blocks:[];
- let selected=null,history=[],future=[],sortables=[];
+ let selected=null,history=[],future=[],sortables=[],dragState=null;
  const mediaTypes=['image','gallery','audio','video','file'];
  const permissionMigration=Number(schema.settings.user_permissions_version||0)<1;
  function applyDefaultPermissions(list){
@@ -52,10 +52,70 @@
  const layout=['row','columns'].includes(b.type)?'display:grid;grid-template-columns:repeat('+Math.max(1,Math.min(4,Number(c.columns)||2))+',minmax(0,1fr));gap:12px;':'';
  return body+((containers.includes(b.type))?'<div class="cms-nested" style="'+layout+'">'+(child||'<span class="text-xs text-slate-400">Container kosong — tambahkan blok di dalamnya</span>')+'</div>':'');
  }
- function renderBlock(b){const active=b.id===selected;return '<article class="cms-block '+(active?'is-selected':'')+'" data-id="'+esc(b.id)+'"><div class="cms-block-head"><span><b>'+esc(labels[b.type]||b.type)+'</b><small> '+(b.visible?'Visible':'Hidden')+'</small></span><span class="cms-actions"><button type="button" data-action="up" title="Move up">↑</button><button type="button" data-action="down" title="Move down">↓</button><button type="button" data-action="select">⚙</button></span></div><div class="cms-block-preview" style="'+(b.visible?'':'opacity:.35;')+'">'+preview(b)+'</div>'+(containers.includes(b.type)?'<div class="cms-child-tools"><button type="button" data-action="add-child">＋ Add inside</button><span>'+((b.children||[]).length)+' child blocks</span></div>':'')+'</article>';}
+ function renderBlock(b){const active=b.id===selected;return '<article class="cms-block '+(active?'is-selected':'')+'" data-id="'+esc(b.id)+'"><div class="cms-block-head"><span><b>'+esc(labels[b.type]||b.type)+'</b><small> '+(b.visible?'Visible':'Hidden')+'</small></span><span class="cms-actions"><button type="button" data-action="up" title="Move up">↑</button><button type="button" data-action="down" title="Move down">↓</button><button type="button" data-action="select" title="Pengaturan">⚙</button><button type="button" data-action="delete" title="Hapus blok">✕</button></span></div><div class="cms-block-preview" style="'+(b.visible?'':'opacity:.35;')+'">'+preview(b)+'</div>'+(containers.includes(b.type)?'<div class="cms-child-tools"><button type="button" data-action="add-child">＋ Add inside</button><span>'+((b.children||[]).length)+' child blocks</span></div>':'')+'</article>';}
  function destroySortables(){sortables.forEach(x=>x.destroy());sortables=[];}
- function draw(){destroySortables();canvas.innerHTML=schema.blocks.map(renderBlock).join('');empty.classList.toggle('hidden',schema.blocks.length>0);drawOutline();$('.cms-block',canvas).forEach(el=>{el.addEventListener('click',e=>{if(e.target.closest('.cms-block')!==el)return;const action=e.target.closest('[data-action]')?.dataset.action;if(action==='add-child'){e.stopPropagation();const id=el.dataset.id;const f=find(id);if(!f)return;if(!containers.includes(f.block.type)){alert('Pilih container terlebih dahulu.');return;}snapshot();const b=make('heading');f.block.children=f.block.children||[];f.block.children.push(b);selected=b.id;draw();drawInspector();return;}if(action==='up'||action==='down'){e.stopPropagation();move(el.dataset.id,action==='up'?-1:1);return;}if(action==='select')e.stopPropagation();selected=el.dataset.id;draw();drawInspector();});});
- if(window.Sortable){const attach=(node,list)=>{const s=new Sortable(node,{group:{name:'cms-'+(list===schema.blocks?'root':'nested'),pull:false,put:false},animation:150,handle:'.cms-block-head',onEnd:e=>{if(e.oldIndex===e.newIndex)return; snapshot();const item=list.splice(e.oldIndex,1)[0];list.splice(e.newIndex,0,item);draw();}});sortables.push(s);};attach(canvas,schema.blocks);$('.cms-nested',canvas).forEach(node=>{const owner=node.closest('.cms-block');const parent=owner?find(owner.dataset.id)?.block:null;if(parent)sortables.push(new Sortable(node,{group:{name:'cms-nested-'+parent.id,pull:false,put:false},animation:150,handle:'.cms-block-head',onEnd:e=>{if(e.oldIndex===e.newIndex)return;snapshot();const item=parent.children.splice(e.oldIndex,1)[0];parent.children.splice(e.newIndex,0,item);draw();}}));});}
+ function listForNode(node){
+   if(node===canvas)return schema.blocks;
+   const owner=node.closest('.cms-block');
+   const parent=owner?find(owner.dataset.id)?.block:null;
+   return parent?(parent.children=Array.isArray(parent.children)?parent.children:[]):schema.blocks;
+ }
+ function draw(){
+   destroySortables();
+   canvas.innerHTML=schema.blocks.map(renderBlock).join('');
+   empty.classList.toggle('hidden',schema.blocks.length>0);
+   drawOutline();
+   $('.cms-block',canvas)&&$$('.cms-block',canvas).forEach(el=>{
+     el.addEventListener('click',e=>{
+       if(e.target.closest('.cms-block')!==el)return;
+       const action=e.target.closest('[data-action]')?.dataset.action;
+       if(action==='add-child'){
+         e.stopPropagation();const f=find(el.dataset.id);if(!f||!containers.includes(f.block.type))return;
+         snapshot();const child=make('heading');f.block.children=f.block.children||[];f.block.children.push(child);selected=child.id;draw();drawInspector();return;
+       }
+       if(action==='up'||action==='down'){e.stopPropagation();move(el.dataset.id,action==='up'?-1:1);return;}
+       if(action==='delete'){
+         e.stopPropagation();const f=find(el.dataset.id);if(!f||!confirm('Hapus blok '+(labels[f.block.type]||f.block.type)+' beserta seluruh isi di dalamnya?'))return;
+         snapshot();f.list.splice(f.list.indexOf(f.block),1);selected=null;draw();drawInspector();return;
+       }
+       if(action==='select')e.stopPropagation();
+       selected=el.dataset.id;draw();drawInspector();
+     });
+   });
+   if(window.Sortable){
+     $$('.cms-block-grid').forEach(palette=>sortables.push(new Sortable(palette,{
+       group:{name:'cms-blocks',pull:'clone',put:false},sort:false,animation:150,
+       draggable:'.block-add',onEnd:e=>{
+         if(!e.to||e.to===palette)return;
+         const type=e.item.dataset.type;
+         if(!type||!containers.concat(Object.keys(defaults)).includes(type)){draw();return;}
+         const target=listForNode(e.to),index=Math.max(0,e.newIndex);
+         snapshot();const block=make(type);target.splice(Math.min(index,target.length),0,block);selected=block.id;draw();drawInspector();
+       }
+     })));
+     const attach=node=>sortables.push(new Sortable(node,{
+       group:{name:'cms-blocks',pull:true,put:true},animation:150,handle:'.cms-block-head',draggable:'.cms-block',
+       onStart:e=>{const found=find(e.item.dataset.id);dragState=found?{block:found.block,source:found.list}:null;},
+       onEnd:e=>{
+         if(!e.to)return;
+         const target=listForNode(e.to);
+         if(dragState&&dragState.block){
+           snapshot();
+           if(dragState.source!==target){
+             const oldIndex=dragState.source.indexOf(dragState.block);
+             if(oldIndex>=0)dragState.source.splice(oldIndex,1);
+             target.splice(Math.max(0,Math.min(e.newIndex,target.length)),0,dragState.block);
+           }else{
+             const oldIndex=target.indexOf(dragState.block);
+             if(oldIndex>=0){target.splice(oldIndex,1);target.splice(Math.max(0,Math.min(e.newIndex,target.length)),0,dragState.block);}
+           }
+           dragState=null;draw();
+         }
+       }
+     }));
+     attach(canvas);
+     $$('.cms-nested',canvas).forEach(attach);
+   }
  }
  function drawOutline(){
    const host=$('#structure-tree'); if(!host)return;
