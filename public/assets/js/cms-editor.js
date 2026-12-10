@@ -4,6 +4,21 @@
  let schema=JSON.parse(JSON.stringify(window.CMS_INITIAL_SCHEMA||{version:3,settings:{},blocks:[]}));
  schema.settings=schema.settings||{}; schema.blocks=Array.isArray(schema.blocks)?schema.blocks:[];
  let selected=null,history=[],future=[],sortables=[];
+ const mediaTypes=['image','gallery','audio','video','file'];
+ function applyDefaultPermissions(list){
+   (list||[]).forEach(block=>{
+     block.permissions=block.permissions||{};
+     if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_edit_text')) block.permissions.user_can_edit_text=true;
+     if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_replace_image')) block.permissions.user_can_replace_image=mediaTypes.includes(block.type);
+     if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_change_color')) block.permissions.user_can_change_color=false;
+     if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_change_alignment')) block.permissions.user_can_change_alignment=false;
+     if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_add_section')) block.permissions.user_can_add_section=false;
+     if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_delete_section')) block.permissions.user_can_delete_section=false;
+     if(!Array.isArray(block.permissions.user_allowed_blocks)) block.permissions.user_allowed_blocks=[];
+     if(Array.isArray(block.children)) applyDefaultPermissions(block.children);
+   });
+ }
+ applyDefaultPermissions(schema.blocks);
  const containers=['section','container','row','column','card','columns'];
  const labels={section:'Section',container:'Container',row:'Row / Grid',column:'Column',card:'Card',columns:'Columns',heading:'Heading',paragraph:'Rich Text',image:'Image',gallery:'Gallery',audio:'Audio',video:'Video',file:'File',button:'Button',quote:'Quote',divider:'Divider',spacer:'Spacer',countdown:'Countdown',html:'Custom HTML'};
  const defaults={section:{label:'New Section'},container:{label:'Container'},row:{columns:2},column:{label:'Column'},card:{label:'Card'},columns:{columns:2},heading:{text:'The Wedding Of',level:'h2'},paragraph:{html:'<p>Tulis deskripsi undangan di sini.</p>'},image:{media_id:null,alt:'Foto pasangan'},gallery:{items:[]},audio:{media_id:null},video:{media_id:null},file:{media_id:null,label:'Unduh file'},button:{text:'Buka undangan',url:'#'},quote:{text:'Kalimat kutipan',author:''},divider:{},spacer:{height:40},countdown:{label:'Menuju hari bahagia',date:''},html:{html:'<p>Konten HTML</p>'}};
@@ -29,9 +44,27 @@
  }
  function renderBlock(b){const active=b.id===selected;return '<article class="cms-block '+(active?'is-selected':'')+'" data-id="'+esc(b.id)+'"><div class="cms-block-head"><span><b>'+esc(labels[b.type]||b.type)+'</b><small> '+(b.visible?'Visible':'Hidden')+'</small></span><span class="cms-actions"><button type="button" data-action="up" title="Move up">↑</button><button type="button" data-action="down" title="Move down">↓</button><button type="button" data-action="select">⚙</button></span></div><div class="cms-block-preview" style="'+(b.visible?'':'opacity:.35;')+'">'+preview(b)+'</div>'+(containers.includes(b.type)?'<div class="cms-child-tools"><button type="button" data-action="add-child">＋ Add inside</button><span>'+((b.children||[]).length)+' child blocks</span></div>':'')+'</article>';}
  function destroySortables(){sortables.forEach(x=>x.destroy());sortables=[];}
- function draw(){destroySortables();canvas.innerHTML=schema.blocks.map(renderBlock).join('');empty.classList.toggle('hidden',schema.blocks.length>0);$$('.cms-block',canvas).forEach(el=>{el.addEventListener('click',e=>{if(e.target.closest('.cms-block')!==el)return;const action=e.target.closest('[data-action]')?.dataset.action;if(action==='add-child'){e.stopPropagation();const id=el.dataset.id;const f=find(id);if(!f)return;if(!containers.includes(f.block.type)){alert('Pilih container terlebih dahulu.');return;}snapshot();const b=make('heading');f.block.children=f.block.children||[];f.block.children.push(b);selected=b.id;draw();drawInspector();return;}if(action==='up'||action==='down'){e.stopPropagation();move(el.dataset.id,action==='up'?-1:1);return;}if(action==='select')e.stopPropagation();selected=el.dataset.id;draw();drawInspector();});});
+ function draw(){destroySortables();canvas.innerHTML=schema.blocks.map(renderBlock).join('');empty.classList.toggle('hidden',schema.blocks.length>0);drawOutline();$('.cms-block',canvas).forEach(el=>{el.addEventListener('click',e=>{if(e.target.closest('.cms-block')!==el)return;const action=e.target.closest('[data-action]')?.dataset.action;if(action==='add-child'){e.stopPropagation();const id=el.dataset.id;const f=find(id);if(!f)return;if(!containers.includes(f.block.type)){alert('Pilih container terlebih dahulu.');return;}snapshot();const b=make('heading');f.block.children=f.block.children||[];f.block.children.push(b);selected=b.id;draw();drawInspector();return;}if(action==='up'||action==='down'){e.stopPropagation();move(el.dataset.id,action==='up'?-1:1);return;}if(action==='select')e.stopPropagation();selected=el.dataset.id;draw();drawInspector();});});
  if(window.Sortable){const attach=(node,list)=>{const s=new Sortable(node,{group:{name:'cms-'+(list===schema.blocks?'root':'nested'),pull:false,put:false},animation:150,handle:'.cms-block-head',onEnd:e=>{if(e.oldIndex===e.newIndex)return; snapshot();const item=list.splice(e.oldIndex,1)[0];list.splice(e.newIndex,0,item);draw();}});sortables.push(s);};attach(canvas,schema.blocks);$('.cms-nested',canvas).forEach(node=>{const owner=node.closest('.cms-block');const parent=owner?find(owner.dataset.id)?.block:null;if(parent)sortables.push(new Sortable(node,{group:{name:'cms-nested-'+parent.id,pull:false,put:false},animation:150,handle:'.cms-block-head',onEnd:e=>{if(e.oldIndex===e.newIndex)return;snapshot();const item=parent.children.splice(e.oldIndex,1)[0];parent.children.splice(e.newIndex,0,item);draw();}}));});}
  }
+ function drawOutline(){
+   const host=$('#structure-tree'); if(!host)return;
+   const icons={section:'▤',container:'▣',row:'▥',column:'▯',card:'▢',columns:'▦',heading:'T',paragraph:'¶',image:'▧',gallery:'▦',audio:'♫',video:'▷',button:'▰',quote:'❞',divider:'―',spacer:'↕',countdown:'◷',file:'↧',html:'⌘'};
+   const render=(items,depth=0)=>items.map(block=>{
+     const active=block.id===selected;
+     const children=Array.isArray(block.children)&&block.children.length?'<div class="cms-outline-children">'+render(block.children,depth+1)+'</div>':'';
+     return '<div><button type="button" class="cms-outline-item '+(active?'active':'')+'" data-outline-select="'+esc(block.id)+'" style="margin-left:'+(depth?0:0)+'px"><span class="cms-outline-icon">'+(icons[block.type]||'•')+'</span><span>'+esc(labels[block.type]||block.type)+'</span></button>'+children+'</div>';
+   }).join('');
+   host.innerHTML=render(schema.blocks)||'<p class="text-xs text-slate-400">Belum ada elemen.</p>';
+ }
+ $('#structure-tree')?.addEventListener('click',e=>{
+   const button=e.target.closest('[data-outline-select]');if(!button)return;
+   selected=button.dataset.outlineSelect;draw();drawInspector();
+ });
+ $$('[data-cms-tab]').forEach(button=>button.addEventListener('click',()=>{
+   $$('[data-cms-tab]').forEach(x=>x.classList.toggle('active',x===button));
+   $$('[data-cms-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.cmsPanel!==button.dataset.cmsTab));
+ }));
  function move(id,delta){const f=find(id);if(!f)return;const i=f.list.indexOf(f.block),j=i+delta;if(j<0||j>=f.list.length)return;snapshot();f.list.splice(i,1);f.list.splice(j,0,f.block);draw();}
  function input(label,key,value,type='text',scope='content'){return '<label class="cms-label">'+label+'<input class="cms-input" data-'+scope+'="'+key+'" type="'+type+'" value="'+esc(value??'')+'"></label>';}
  function select(label,key,value,opts,scope='content'){return '<label class="cms-label">'+label+'<select class="cms-input" data-'+scope+'="'+key+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>';}
