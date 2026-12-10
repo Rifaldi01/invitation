@@ -52,7 +52,7 @@
                 <div class="text-xs text-stone-500">{{ data_get($invitation->template_snapshot, 'template_name', 'Template undangan') }}</div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ url('/i/'.$invitation->slug) }}" target="_blank" class="si-button">Lihat halaman</a>
+                <a href="{{ route('builder.preview', $invitation) }}" target="_blank" class="si-button">Lihat halaman</a>
                 <button type="submit" name="status" value="draft" class="si-button">Simpan Draft</button>
                 <button type="submit" name="status" value="published" class="si-button si-button-primary">Publikasikan</button>
             </div>
