@@ -5,10 +5,15 @@
  schema.settings=schema.settings||{}; schema.blocks=Array.isArray(schema.blocks)?schema.blocks:[];
  let selected=null,history=[],future=[],sortables=[];
  const mediaTypes=['image','gallery','audio','video','file'];
+ const permissionMigration=Number(schema.settings.user_permissions_version||0)<1;
  function applyDefaultPermissions(list){
    (list||[]).forEach(block=>{
      block.permissions=block.permissions||{};
-     if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_edit_text')) block.permissions.user_can_edit_text=true;
+     if(permissionMigration){
+       if(!['section','container','row','column','card','columns'].includes(block.type)) block.permissions.user_can_edit_text=true;
+       if(mediaTypes.includes(block.type)) block.permissions.user_can_replace_image=true;
+     }
+     if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_edit_text')) block.permissions.user_can_edit_text=!['section','container','row','column','card','columns'].includes(block.type);
      if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_replace_image')) block.permissions.user_can_replace_image=mediaTypes.includes(block.type);
      if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_change_color')) block.permissions.user_can_change_color=false;
      if(!Object.prototype.hasOwnProperty.call(block.permissions,'user_can_change_alignment')) block.permissions.user_can_change_alignment=false;
@@ -19,6 +24,7 @@
    });
  }
  applyDefaultPermissions(schema.blocks);
+ schema.settings.user_permissions_version=1;
  const containers=['section','container','row','column','card','columns'];
  const labels={section:'Section',container:'Container',row:'Row / Grid',column:'Column',card:'Card',columns:'Columns',heading:'Heading',paragraph:'Rich Text',image:'Image',gallery:'Gallery',audio:'Audio',video:'Video',file:'File',button:'Button',quote:'Quote',divider:'Divider',spacer:'Spacer',countdown:'Countdown',html:'Custom HTML'};
  const defaults={section:{label:'New Section'},container:{label:'Container'},row:{columns:2},column:{label:'Column'},card:{label:'Card'},columns:{columns:2},heading:{text:'The Wedding Of',level:'h2'},paragraph:{html:'<p>Tulis deskripsi undangan di sini.</p>'},image:{media_id:null,alt:'Foto pasangan'},gallery:{items:[]},audio:{media_id:null},video:{media_id:null},file:{media_id:null,label:'Unduh file'},button:{text:'Buka undangan',url:'#'},quote:{text:'Kalimat kutipan',author:''},divider:{},spacer:{height:40},countdown:{label:'Menuju hari bahagia',date:''},html:{html:'<p>Konten HTML</p>'}};
@@ -31,7 +37,11 @@
  let body='';
  if(b.type==='heading')body='<div class="font-serif text-3xl">'+esc(c.text)+'</div>';
  else if(b.type==='paragraph'||b.type==='html')body='<div>'+esc((c.html||'').replace(/<[^>]*>/g,' '))+'</div>';
- else if(b.type==='image')body='<div class="rounded-lg bg-stone-100 p-8 text-stone-400">▧ '+esc(c.alt||'Image')+'</div>';
+ else if(b.type==='image')body=c.media_id&&mediaUrls[c.media_id]?'<img src="'+esc(mediaUrls[c.media_id])+'" alt="'+esc(c.alt||'')+'" style="max-width:100%;max-height:260px;object-fit:cover;border-radius:9px">':'<div class="rounded-lg bg-stone-100 p-8 text-stone-400">▧ '+esc(c.alt||'Image')+'</div>';
+ else if(b.type==='gallery')body=(c.items||[]).map(item=>mediaUrls[item.media_id]?'<img src="'+esc(mediaUrls[item.media_id])+'" style="width:90px;height:65px;object-fit:cover;border-radius:6px">':'').join('')||'<div class="rounded-lg bg-stone-100 p-6 text-stone-400">▦ Gallery</div>';
+ else if(b.type==='audio')body=c.media_id&&mediaUrls[c.media_id]?'<audio controls src="'+esc(mediaUrls[c.media_id])+'"></audio>':'<div class="text-xs text-slate-400">♫ Audio / Music</div>';
+ else if(b.type==='video')body=c.media_id&&mediaUrls[c.media_id]?'<video controls src="'+esc(mediaUrls[c.media_id])+'" style="max-width:100%;max-height:180px"></video>':'<div class="text-xs text-slate-400">▷ Video</div>';
+ else if(b.type==='file')body='<div class="text-xs text-slate-500">↧ '+esc(c.label||'File')+'</div>';
  else if(b.type==='button')body='<span class="inline-block rounded-full bg-emerald-800 px-5 py-2 text-white">'+esc(c.text||'Button')+'</span>';
  else if(b.type==='divider')body='<hr>';
  else if(b.type==='spacer')body='<div style="height:'+Math.min(200,Number(c.height)||40)+'px"></div>';
@@ -70,18 +80,14 @@
  function select(label,key,value,opts,scope='content'){return '<label class="cms-label">'+label+'<select class="cms-input" data-'+scope+'="'+key+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>';}
  function drawInspector(){const f=selected?find(selected):null;$('#settings-empty').classList.toggle('hidden',!!f);inspector.classList.toggle('hidden',!f);inspector.innerHTML='';if(!f)return;const b=f.block,c=b.content||{},s=b.style||{},p=b.permissions||{};let h='<div class="cms-inspector-title">'+esc(labels[b.type]||b.type)+'</div>';
  const keys={heading:['text','level'],paragraph:['html'],section:['label'],container:['label'],row:['columns'],column:['label'],card:['label'],columns:['columns'],image:['alt','caption','media_id'],gallery:[],audio:['media_id'],video:['media_id'],file:['label','media_id'],button:['text','url'],quote:['text','author'],countdown:['label','date'],spacer:['height'],html:['html']};
- (keys[b.type]||[]).forEach(k=>{if(k==='level'){h+=select('Heading level',k,c[k]||'h2',[['h1','H1'],['h2','H2'],['h3','H3'],['h4','H4']]);return;}if(k==='html'){h+='<label class="cms-label">HTML / Rich text<textarea class="cms-input" rows="5" data-content="'+k+'">'+esc(c[k]||'')+'</textarea></label>';return;}h+=input(k.replace(/_/g,' '),k,c[k],k==='media_id'||k==='columns'||k==='height'?'number':'text');});
+ (keys[b.type]||[]).forEach(k=>{if(k==='level'){h+=select('Heading level',k,c[k]||'h2',[['h1','H1'],['h2','H2'],['h3','H3'],['h4','H4']]);return;}if(k==='html'){h+='<label class="cms-label">HTML / Rich text<textarea class="cms-input" rows="5" data-content="'+k+'">'+esc(c[k]||'')+'</textarea></label>';return;}if(k==='media_id'){const purpose=b.type==='gallery'?'gallery':b.type==='file'?'file':b.type;h+='<div class="cms-label">Media '+(c[k]?'(ID #'+esc(c[k])+')':'')+'<button type="button" class="cms-media-pick" data-media-upload="'+purpose+'">＋ Upload / ganti media</button></div>';return;}h+=input(k.replace(/_/g,' '),k,c[k],k==='columns'||k==='height'?'number':'text');});
  h+='<div class="cms-inspector-title">Style & Layout</div>';
  h+=input('Text color','color',s.color||'#374151','color','style')+input('Background color','backgroundColor',s.backgroundColor||'#ffffff','color','style');
  h+=select('Text alignment','align',s.align||'center',[['left','Left'],['center','Center'],['right','Right'],['justify','Justify']],'style');
  ['padding','margin','gap','width','maxWidth','minHeight','borderRadius','fontSize','fontWeight','lineHeight','letterSpacing'].forEach(k=>h+=input(k,k,s[k]||'','text','style'));
  h+='<label class="cms-check"><input type="checkbox" data-visible '+(b.visible?'checked':'')+'> Visible on invitation</label>';
  h+='<div class="cms-inspector-title">User permissions</div>';
- [['user_can_edit_text','Edit content'],['user_can_replace_image','Replace media'],['user_can_change_color','Change color'],['user_can_change_alignment','Change alignment'],['user_can_add_section','Add child section'],['user_can_delete_section','Delete section']].forEach(([k,l])=>h+='<label class="cms-check"><input type="checkbox" data-permission="'+k+'" '+(p[k]?'checked':'')+'> '+l+'</label>');
- const allowedTypes=[['heading','Heading'],['paragraph','Rich text'],['image','Image'],['gallery','Gallery'],['audio','Music / Audio'],['video','Video'],['file','File'],['button','Button'],['quote','Quote'],['divider','Divider'],['spacer','Spacer'],['countdown','Countdown']];
- h+='<div class="mt-3 rounded-lg bg-amber-50 p-3"><div class="mb-2 text-[11px] font-bold text-amber-900">Komponen yang boleh ditambahkan User</div><div class="text-[10px] leading-4 text-amber-800">Aktifkan “Add child section” lalu pilih jenis komponen yang boleh ditambahkan ke dalam blok ini.</div>';
- allowedTypes.forEach(([k,l])=>h+='<label class="cms-check"><input type="checkbox" data-allowed-block="'+k+'" '+((p.user_allowed_blocks||[]).includes(k)?'checked':'')+'> '+l+'</label>');
- h+='</div>';
+ [['user_can_edit_text','User dapat mengubah teks / konten'],['user_can_replace_image','User dapat mengganti media'],['user_can_change_color','User dapat mengubah warna'],['user_can_change_alignment','User dapat mengubah perataan']].forEach(([k,l])=>h+='<label class="cms-check"><input type="checkbox" data-permission="'+k+'" '+(p[k]?'checked':'')+'> '+l+'</label>');
  h+='<div class="grid grid-cols-2 gap-2 pt-3"><button type="button" id="duplicate-block" class="toolbar-button text-slate-800">Duplicate</button><button type="button" id="delete-block" class="rounded-lg bg-rose-600 p-2 text-xs text-white">Delete</button></div>';inspector.innerHTML=h;
  $$('[data-content]',inspector).forEach(el=>el.addEventListener('input',()=>{snapshot();b.content=b.content||{};b.content[el.dataset.content]=el.type==='number'?(el.value===''?null:Number(el.value)):el.value;draw();}));
  $$('[data-style]',inspector).forEach(el=>el.addEventListener('input',()=>{snapshot();b.style=b.style||{};b.style[el.dataset.style]=el.value;draw();}));
@@ -98,10 +104,34 @@
  $$('.device').forEach(btn=>btn.addEventListener('click',()=>{$$('.device').forEach(x=>x.classList.remove('active'));btn.classList.add('active');$('#canvas-wrap').style.maxWidth=btn.dataset.width;}));
  $('#preview').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><html><head><title>Template preview</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="bg-stone-50"><main class="mx-auto max-w-3xl space-y-4 bg-white p-8">'+schema.blocks.filter(b=>b.visible).map(b=>'<section class="rounded-xl border p-5">'+preview(b)+'</section>').join('')+'</main></body></html>');w.document.close();};
 
- const rootTypes=[['heading','Heading'],['paragraph','Rich text'],['image','Image'],['gallery','Gallery'],['audio','Music / Audio'],['video','Video'],['file','File'],['button','Button'],['quote','Quote'],['divider','Divider'],['spacer','Spacer'],['countdown','Countdown'],['html','Custom HTML']];
- const rootPermissions=()=>{schema.settings.user_permissions=schema.settings.user_permissions||{user_can_add_section:false,user_can_delete_section:false,user_allowed_blocks:[]};return schema.settings.user_permissions;};
- $$('[data-root-permission]').forEach(el=>{const p=rootPermissions();el.checked=!!p[el.dataset.rootPermission];el.addEventListener('change',()=>{snapshot();rootPermissions()[el.dataset.rootPermission]=el.checked;});});
- $$('[data-root-allowed]').forEach(el=>{const p=rootPermissions();el.checked=(p.user_allowed_blocks||[]).includes(el.dataset.rootAllowed);el.addEventListener('change',()=>{snapshot();const list=rootPermissions().user_allowed_blocks||[];rootPermissions().user_allowed_blocks=el.checked?[...new Set([...list,el.dataset.rootAllowed])]:list.filter(x=>x!==el.dataset.rootAllowed);});});
- form.addEventListener('submit',()=>{schema.version=3;hidden.value=JSON.stringify(schema);});
+
+ const mediaUrls={};
+ const uploadModal=$('#upload-modal'), mediaFile=$('#media-file'), uploadButton=$('#upload-button'), uploadResult=$('#upload-result');
+ let pendingMediaPurpose=null;
+ inspector.addEventListener('click',e=>{
+   const button=e.target.closest('[data-media-upload]');if(!button)return;
+   pendingMediaPurpose=button.dataset.mediaUpload;
+   mediaFile.value='';
+   mediaFile.accept=pendingMediaPurpose==='image'||pendingMediaPurpose==='gallery'?'image/jpeg,image/png,image/webp,image/gif':pendingMediaPurpose==='audio'?'audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac':pendingMediaPurpose==='video'?'video/mp4,video/webm,video/quicktime':'.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
+   uploadResult.textContent='Pilih file yang sesuai dengan jenis komponen.';
+   uploadModal.classList.remove('hidden');
+ });
+ $('#close-upload').addEventListener('click',()=>uploadModal.classList.add('hidden'));
+ uploadButton.addEventListener('click',async()=>{
+   const file=mediaFile.files&&mediaFile.files[0];if(!file){uploadResult.textContent='Pilih file terlebih dahulu.';return;}
+   const data=new FormData();data.append('file',file);data.append('purpose',pendingMediaPurpose||'image');
+   uploadButton.disabled=true;uploadResult.textContent='Mengunggah media...';
+   try{
+     const response=await fetch(window.CMS_UPLOAD_URL,{method:'POST',headers:{'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content,'Accept':'application/json'},body:data});
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(result.message||(result.errors&&result.errors.file?result.errors.file[0]:'Upload gagal.'));
+     const found=selected?find(selected):null;if(!found)throw new Error('Pilih blok terlebih dahulu.');
+     snapshot();found.block.content=found.block.content||{};found.block.content.media_id=result.id;mediaUrls[result.id]=result.url;
+     uploadResult.textContent='Upload berhasil: '+result.name;
+     uploadModal.classList.add('hidden');draw();drawInspector();
+   }catch(error){uploadResult.textContent=error.message||'Upload gagal.';}
+   finally{uploadButton.disabled=false;}
+ });
+ form.addEventListener('submit',()=>{schema.version=3;schema.settings.user_permissions_version=1;hidden.value=JSON.stringify(schema);});
  draw();drawInspector();
 })();
