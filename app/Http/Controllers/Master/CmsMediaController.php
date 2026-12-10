@@ -1,20 +1,56 @@
 <?php
 
-namespace App\Http\Controllers\Master;
+namespace App\\Http\\Controllers\\Master;
 
-use App\Http\Controllers\Controller;
-use App\Models\CmsMedia;
-use App\Models\InvitationTemplate;
-use App\Models\WeddingInvitation;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\CmsMedia;
+use App\\Models\\InvitationTemplate;
+use App\\Models\\WeddingInvitation;
+use Illuminate\\Http\\Request;
+use Illuminate\\Http\\UploadedFile;
+use Illuminate\\Support\\Facades\\Storage;
+use Illuminate\\Validation\\ValidationException;
 
 class CmsMediaController extends Controller
 {
     private function authorizeMaster(Request $request): void
     {
         abort_unless($request->user() && $request->user()->role === 'admin_master', 403);
+    }
+
+    /**
+     * Convert PHP's upload error code into an actionable validation message.
+     */
+    private function uploadErrorMessage(int $error): string
+    {
+        return match ($error) {
+            UPLOAD_ERR_INI_SIZE => 'File ditolak oleh PHP karena melebihi upload_max_filesize ('.ini_get('upload_max_filesize').').',
+            UPLOAD_ERR_FORM_SIZE => 'File melebihi batas ukuran yang dikirim oleh formulir.',
+            UPLOAD_ERR_PARTIAL => 'File hanya terunggah sebagian. Silakan coba kembali.',
+            UPLOAD_ERR_NO_FILE => 'Tidak ada file yang diterima server. Pilih file lalu coba kembali.',
+            UPLOAD_ERR_NO_TMP_DIR => 'PHP tidak menemukan direktori sementara upload. Periksa konfigurasi upload_tmp_dir.',
+            UPLOAD_ERR_CANT_WRITE => 'PHP tidak dapat menulis file ke direktori sementara. Periksa izin folder temporary.',
+            UPLOAD_ERR_EXTENSION => 'Upload dihentikan oleh ekstensi PHP.',
+            default => 'PHP gagal menerima file (kode upload: '.$error.'). Periksa konfigurasi PHP dan log server.',
+        };
+    }
+
+    private function iniSizeToBytes(string $value): int
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return 0;
+        }
+
+        $unit = strtolower(substr($value, -1));
+        $number = (float) $value;
+
+        return match ($unit) {
+            'g' => (int) ($number * 1024 * 1024 * 1024),
+            'm' => (int) ($number * 1024 * 1024),
+            'k' => (int) ($number * 1024),
+            default => (int) $number,
+        };
     }
 
     public function index(Request $request)
@@ -28,8 +64,31 @@ class CmsMediaController extends Controller
     public function store(Request $request)
     {
         $this->authorizeMaster($request);
-        $request->validate(['file' => ['required', 'file', 'max:51200'], 'purpose' => ['nullable', 'in:image,gallery,audio,video,file,cover_image,page_background_image,cover_video,page_background_video,cover_music']]);
+
+        $request->validate([
+            'purpose' => ['nullable', 'in:image,gallery,audio,video,file,cover_image,page_background_image,cover_video,page_background_video,cover_music'],
+        ]);
+
         $file = $request->file('file');
+
+        if (! $file instanceof UploadedFile || ! $file->isValid()) {
+            $contentLength = (int) $request->server('CONTENT_LENGTH', 0);
+            $postMaxBytes = $this->iniSizeToBytes((string) ini_get('post_max_size'));
+
+            if ($contentLength > 0 && $postMaxBytes > 0 && $contentLength > $postMaxBytes) {
+                $message = 'Total request melebihi post_max_size PHP ('.ini_get('post_max_size').').';
+            } else {
+                $error = $file instanceof UploadedFile ? $file->getError() : UPLOAD_ERR_NO_FILE;
+                $message = $this->uploadErrorMessage($error);
+            }
+
+            throw ValidationException::withMessages(['file' => $message]);
+        }
+
+        $request->validate([
+            'file' => ['required', 'file', 'max:51200'],
+        ]);
+
         $mime = $file->getMimeType();
         $allowed = [
             'image' => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
@@ -37,6 +96,7 @@ class CmsMediaController extends Controller
             'video' => ['video/mp4', 'video/webm', 'video/quicktime'],
             'document' => ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
         ];
+
         $type = null;
         foreach ($allowed as $candidate => $mimes) {
             if (in_array($mime, $mimes, true)) {
@@ -44,18 +104,32 @@ class CmsMediaController extends Controller
                 break;
             }
         }
+
         if (! $type) {
-            throw ValidationException::withMessages(['file' => 'Format file tidak diizinkan. Gunakan gambar, audio, video, PDF, DOCX, XLSX, atau PPTX yang didukung.']);
+            throw ValidationException::withMessages([
+                'file' => 'Format file tidak diizinkan. MIME yang terdeteksi: '.($mime ?: 'tidak diketahui').'.',
+            ]);
         }
+
         $purpose = $request->input('purpose');
         $expectedType = in_array($purpose, ['gallery', 'cover_image', 'page_background_image'], true) ? 'image'
             : (in_array($purpose, ['cover_video', 'page_background_video'], true) ? 'video'
                 : ($purpose === 'cover_music' ? 'audio' : ($purpose === 'file' ? 'document' : $purpose)));
+
         if ($expectedType && $expectedType !== $type) {
-            throw ValidationException::withMessages(['file' => 'Jenis file tidak sesuai dengan blok yang sedang diedit.']);
+            throw ValidationException::withMessages([
+                'file' => 'Jenis file tidak sesuai dengan blok yang sedang diedit. Diharapkan '.$expectedType.', terdeteksi '.$type.'.',
+            ]);
         }
 
         $path = $file->store('cms/media/'.$type, 'public');
+
+        if (! $path) {
+            throw ValidationException::withMessages([
+                'file' => 'File diterima PHP, tetapi gagal disimpan ke storage/app/public. Periksa izin folder storage dan konfigurasi disk public.',
+            ]);
+        }
+
         $media = CmsMedia::create([
             'uploaded_by' => $request->user()->id,
             'name' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
@@ -72,8 +146,10 @@ class CmsMediaController extends Controller
         }
 
         return response()->json([
-            'id' => $media->id, 'name' => $media->name,
-            'url' => $media->url, 'type' => $media->file_type,
+            'id' => $media->id,
+            'name' => $media->name,
+            'url' => $media->url,
+            'type' => $media->file_type,
             'mime_type' => $media->mime_type,
         ], 201);
     }
