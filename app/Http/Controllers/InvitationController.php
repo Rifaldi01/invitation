@@ -152,12 +152,7 @@ class InvitationController extends Controller
             'file' => ['file'],
         };
 
-        $rootPermissions = data_get($invitation->template_snapshot, 'schema.settings.user_permissions', []);
-        $rootCanAddMedia = is_array($rootPermissions)
-            && ($rootPermissions['user_can_add_section'] ?? false) === true
-            && count(array_intersect(is_array($rootPermissions['user_allowed_blocks'] ?? null) ? $rootPermissions['user_allowed_blocks'] : [], $allowedBlockTypes)) > 0;
-
-        if (! $rootCanAddMedia && ! $this->canUploadPurpose(is_array($invitation->blocks) ? $invitation->blocks : [], $allowedBlockTypes, $purpose)) {
+        if (! $this->canUploadPurpose(is_array($invitation->blocks) ? $invitation->blocks : [], $allowedBlockTypes, $purpose)) {
             abort(403, 'Master belum mengizinkan penambahan atau penggantian media jenis ini.');
         }
 
@@ -203,8 +198,8 @@ class InvitationController extends Controller
             $permissions = is_array($block['permissions'] ?? null) ? $block['permissions'] : [];
             $type = $block['type'] ?? '';
 
-            if (($permissions['user_can_replace_image'] ?? false) === true
-                && in_array($type, $allowedBlockTypes, true)) {
+            $mediaPermission = $permissions['user_can_replace_image'] ?? in_array($type, ['image', 'gallery', 'audio', 'video', 'file'], true);
+            if ($mediaPermission === true && in_array($type, $allowedBlockTypes, true)) {
                 return true;
             }
 
@@ -317,10 +312,7 @@ class InvitationController extends Controller
             $submittedBlock = $submittedById[$id] ?? null;
 
             if (! is_array($submittedBlock)) {
-                if (($parentPermissions['user_can_delete_section'] ?? false) === true) {
-                    continue;
-                }
-                throw ValidationException::withMessages(['blocks_json' => 'Blok yang dikunci Master tidak boleh dihapus.']);
+                throw ValidationException::withMessages(['blocks_json' => 'Struktur template tidak dapat diubah oleh User. Blok yang hilang harus dikembalikan.']);
             }
 
             if (($submittedBlock['type'] ?? null) !== ($block['type'] ?? null)) {
@@ -331,7 +323,8 @@ class InvitationController extends Controller
             $content = is_array($block['content'] ?? null) ? $block['content'] : [];
             $submittedContent = is_array($submittedBlock['content'] ?? null) ? $submittedBlock['content'] : [];
 
-            if (($permissions['user_can_edit_text'] ?? false) === true) {
+            if (($permissions['user_can_edit_text'] ?? true) === true
+                && ! in_array(($block['type'] ?? ''), ['section', 'container', 'row', 'column', 'card', 'columns'], true)) {
                 foreach ($submittedContent as $key => $value) {
                     if (in_array($key, ['media_id', 'items'], true)) {
                         continue;
@@ -342,7 +335,9 @@ class InvitationController extends Controller
                 }
             }
 
-            if (($permissions['user_can_replace_image'] ?? false) === true) {
+            $mediaPermission = $permissions['user_can_replace_image']
+                ?? in_array(($block['type'] ?? ''), ['image', 'gallery', 'audio', 'video', 'file'], true);
+            if ($mediaPermission === true) {
                 if (array_key_exists('media_id', $submittedContent)) {
                     $mediaId = is_numeric($submittedContent['media_id']) ? (int) $submittedContent['media_id'] : null;
                     if ($mediaId && ! $this->userCanUseMedia($mediaId, $userId)) {
@@ -378,32 +373,13 @@ class InvitationController extends Controller
             $updated[] = $block;
         }
 
-        $newBlocks = [];
         foreach ($submittedById as $id => $submittedBlock) {
-            if (in_array($id, $originalIds, true)) {
-                continue;
+            if (! in_array($id, $originalIds, true)) {
+                throw ValidationException::withMessages(['blocks_json' => 'User tidak diizinkan menambahkan block atau section baru.']);
             }
-
-            if (($parentPermissions['user_can_add_section'] ?? false) !== true) {
-                throw ValidationException::withMessages(['blocks_json' => 'Master belum mengizinkan penambahan komponen pada bagian ini.']);
-            }
-
-            $allowedTypes = is_array($parentPermissions['user_allowed_blocks'] ?? null)
-                ? $parentPermissions['user_allowed_blocks']
-                : [];
-
-            if (! in_array($submittedBlock['type'] ?? '', $allowedTypes, true)) {
-                throw ValidationException::withMessages(['blocks_json' => 'Jenis komponen ini tidak diizinkan oleh Master.']);
-            }
-
-            $newBlocks[] = $this->normalizeUserAddedBlock($submittedBlock, $userId);
         }
 
-        if (count($updated) + count($newBlocks) > 100) {
-            throw ValidationException::withMessages(['blocks_json' => 'Maksimal 100 komponen dalam satu bagian.']);
-        }
-
-        return array_merge($updated, $newBlocks);
+        return $updated;
     }
 
     private function normalizeUserAddedBlock(array $submitted, int $userId): array
