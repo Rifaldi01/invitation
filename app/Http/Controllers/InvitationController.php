@@ -368,6 +368,7 @@ class InvitationController extends Controller
             if (($permissions['user_can_edit_text'] ?? true) === true
                 && ! in_array(($block['type'] ?? ''), ['section', 'container', 'row', 'column', 'card', 'columns', 'divider', 'spacer'], true)) {
                 $editableContentKeys = match ($block['type'] ?? '') {
+                    'modal' => ['trigger_text', 'title', 'description', 'bank_name', 'account_number', 'account_holder'],
                     'heading' => ['text'],
                     'paragraph', 'html' => ['html'],
                     'image' => ['alt', 'caption'],
