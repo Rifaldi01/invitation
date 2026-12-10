@@ -16,6 +16,7 @@ Route::middleware(['auth', 'verified', EnsureActiveAccount::class])->group(funct
     Route::get('/builder/create', [InvitationController::class, 'create'])->name('builder.create');
     Route::post('/builder', [InvitationController::class, 'store'])->name('builder.store');
     Route::get('/builder/templates/{template}/preview', [InvitationController::class, 'previewTemplate'])->name('builder.templates.preview');
+    Route::get('/builder/{invitation}/preview', [InvitationController::class, 'previewInvitation'])->name('builder.preview');
     Route::get('/builder/{invitation}/edit', [InvitationController::class, 'edit'])->name('builder.edit');
     Route::put('/builder/{invitation}', [InvitationController::class, 'update'])->name('builder.update');
     Route::post('/builder/{invitation}/media', [InvitationController::class, 'uploadMedia'])->name('builder.media.store');
