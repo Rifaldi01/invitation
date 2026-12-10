@@ -75,6 +75,32 @@
                 </div>
             </section>
 
+            <section class="si-panel p-5" id="guest-manager"
+                data-list-url="{{ route('builder.recipients.index', $invitation) }}"
+                data-store-url="{{ route('builder.recipients.store', $invitation) }}">
+                <p class="text-[10px] font-bold uppercase tracking-[.2em] text-amber-700">Undangan personal</p>
+                <h2 class="mt-1 text-lg font-semibold">Daftar nama tamu</h2>
+                <p class="si-muted mt-2">Satu nama untuk setiap kolom. Tambahkan kolom sesuai jumlah tamu, lalu buat semua link sekaligus.</p>
+                <div id="guest-name-fields" class="mt-3 space-y-2">
+                    <div class="guest-name-row flex items-center gap-2">
+                        <input class="si-field guest-name" type="text" maxlength="120" placeholder="Masukkan nama tamu">
+                        <button type="button" class="si-button guest-remove" aria-label="Hapus kolom nama" disabled>✕</button>
+                    </div>
+                </div>
+                <button type="button" id="guest-add-field" class="si-button mt-3 w-full">＋ Tambah Kolom Input</button>
+                <button type="button" id="guest-create-links" class="si-button si-button-primary mt-2 w-full">Buat Link Undangan</button>
+                <p id="guest-manager-message" class="si-muted mt-2" role="status"></p>
+                <div class="mt-5 border-t border-stone-100 pt-4">
+                    <h3 class="text-sm font-semibold">Link undangan tamu</h3>
+                    <div class="mt-3 overflow-x-auto">
+                        <table class="w-full min-w-[430px] text-left text-xs">
+                            <thead><tr class="border-b border-stone-200 text-stone-500"><th class="py-2 pr-2">Nama tamu</th><th class="py-2 pr-2">Link personal</th><th class="py-2 text-right">Aksi</th></tr></thead>
+                            <tbody id="guest-recipient-list"><tr><td colspan="3" class="py-3 text-stone-400">Memuat daftar tamu...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
             <section class="si-panel p-5">
                 <div class="flex items-center justify-between gap-2">
                     <div>
@@ -142,6 +168,138 @@
 </div>
 <div id="si-toast" class="si-toast hidden" role="status"></div>
 <input type="file" id="si-file-picker" class="hidden">
+
+
+<script>
+(function () {
+    const panel = document.getElementById('guest-manager');
+    if (!panel) return;
+    const fields = document.getElementById('guest-name-fields');
+    const addButton = document.getElementById('guest-add-field');
+    const createButton = document.getElementById('guest-create-links');
+    const list = document.getElementById('guest-recipient-list');
+    const message = document.getElementById('guest-manager-message');
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char];
+        });
+    }
+    function setMessage(text, error) {
+        message.textContent = text || '';
+        message.className = 'si-muted mt-2 ' + (error ? 'text-rose-700' : 'text-emerald-800');
+    }
+    function refreshRemoveButtons() {
+        const rows = fields.querySelectorAll('.guest-name-row');
+        rows.forEach(function (row) {
+            row.querySelector('.guest-remove').disabled = rows.length === 1;
+            row.querySelector('.guest-remove').classList.toggle('opacity-40', rows.length === 1);
+        });
+    }
+    function addField(value) {
+        const row = document.createElement('div');
+        row.className = 'guest-name-row flex items-center gap-2';
+        row.innerHTML = '<input class="si-field guest-name" type="text" maxlength="120" placeholder="Masukkan nama tamu" value="' + escapeHtml(value || '') + '">' +
+            '<button type="button" class="si-button guest-remove" aria-label="Hapus kolom nama">✕</button>';
+        fields.appendChild(row);
+        refreshRemoveButtons();
+        row.querySelector('input').focus();
+    }
+    function renderRecipients(recipients) {
+        if (!recipients || !recipients.length) {
+            list.innerHTML = '<tr><td colspan="3" class="py-3 text-stone-400">Belum ada link personal. Tambahkan nama tamu untuk memulai.</td></tr>';
+            return;
+        }
+        list.innerHTML = recipients.map(function (recipient) {
+            return '<tr class="border-b border-stone-100">' +
+                '<td class="py-3 pr-2 font-semibold text-stone-700">' + escapeHtml(recipient.name) + '</td>' +
+                '<td class="max-w-[150px] truncate py-3 pr-2 text-stone-500" title="' + escapeHtml(recipient.url) + '">' + escapeHtml(recipient.url) + '</td>' +
+                '<td class="py-3 text-right"><div class="inline-flex gap-1"><button type="button" class="si-button guest-copy" data-url="' + escapeHtml(recipient.url) + '">Copy</button>' +
+                '<button type="button" class="si-button guest-delete" data-id="' + Number(recipient.id) + '" aria-label="Hapus tamu">✕</button></div></td></tr>';
+        }).join('');
+    }
+    async function loadRecipients() {
+        try {
+            const response = await fetch(panel.dataset.listUrl, {headers:{'Accept':'application/json'}});
+            if (!response.ok) throw new Error('Daftar tamu tidak dapat dimuat.');
+            const data = await response.json();
+            renderRecipients(data.recipients || []);
+        } catch (error) {
+            list.innerHTML = '<tr><td colspan="3" class="py-3 text-rose-600">' + escapeHtml(error.message) + '</td></tr>';
+        }
+    }
+    addButton.addEventListener('click', function () { addField(''); });
+    fields.addEventListener('click', function (event) {
+        const remove = event.target.closest('.guest-remove');
+        if (!remove || remove.disabled) return;
+        remove.closest('.guest-name-row').remove();
+        refreshRemoveButtons();
+    });
+    createButton.addEventListener('click', async function () {
+        const names = Array.from(fields.querySelectorAll('.guest-name')).map(input => input.value.trim()).filter(Boolean);
+        if (!names.length) { setMessage('Masukkan minimal satu nama tamu.', true); return; }
+        createButton.disabled = true;
+        createButton.textContent = 'Membuat link...';
+        try {
+            const response = await fetch(panel.dataset.storeUrl, {
+                method:'POST',
+                headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf},
+                body:JSON.stringify({names:names})
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const validation = data.errors ? Object.values(data.errors).flat()[0] : null;
+                throw new Error(validation || data.message || 'Gagal membuat link personal.');
+            }
+            setMessage(data.message || 'Link personal berhasil dibuat.');
+            fields.innerHTML = '';
+            addField('');
+            await loadRecipients();
+        } catch (error) {
+            setMessage(error.message, true);
+        } finally {
+            createButton.disabled = false;
+            createButton.textContent = 'Buat Link Undangan';
+        }
+    });
+    list.addEventListener('click', async function (event) {
+        const copy = event.target.closest('.guest-copy');
+        if (copy) {
+            const url = copy.dataset.url;
+            try {
+                await navigator.clipboard.writeText(url);
+                copy.textContent = 'Tersalin';
+                setTimeout(() => copy.textContent = 'Copy', 1600);
+            } catch (error) {
+                const helper = document.createElement('textarea');
+                helper.value = url;
+                document.body.appendChild(helper);
+                helper.select();
+                document.execCommand('copy');
+                helper.remove();
+                copy.textContent = 'Tersalin';
+                setTimeout(() => copy.textContent = 'Copy', 1600);
+            }
+            return;
+        }
+        const remove = event.target.closest('.guest-delete');
+        if (remove && confirm('Hapus link personal tamu ini?')) {
+            try {
+                const response = await fetch(panel.dataset.listUrl + '/' + remove.dataset.id, {
+                    method:'DELETE',
+                    headers:{'Accept':'application/json','X-CSRF-TOKEN':csrf}
+                });
+                if (!response.ok) throw new Error('Link tamu gagal dihapus.');
+                await loadRecipients();
+                setMessage('Link tamu berhasil dihapus.');
+            } catch (error) { setMessage(error.message, true); }
+        }
+    });
+    refreshRemoveButtons();
+    loadRecipients();
+})();
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
 <script>
