@@ -122,6 +122,7 @@
 <div id="si-toast" class="si-toast hidden" role="status"></div>
 <input type="file" id="si-file-picker" class="hidden">
 
+<script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
 <script>
 (function () {
     'use strict';
@@ -417,6 +418,55 @@
         });
     }
 
+    function startRichTextEditing(target, block) {
+        if (target.dataset.tinyEditing === '1') return;
+        if (!window.tinymce) {
+            notify('Rich Text Editor belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.', true);
+            return;
+        }
+
+        target.dataset.tinyEditing = '1';
+        target.classList.add('rounded-md', 'outline', 'outline-2', 'outline-amber-400', 'outline-offset-4');
+        window.tinymce.init({
+            target: target,
+            inline: true,
+            menubar: false,
+            statusbar: false,
+            branding: false,
+            promotion: false,
+            plugins: 'lists link table',
+            toolbar: 'undo redo | blocks | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist | link | removeformat',
+            toolbar_mode: 'sliding',
+            browser_spellcheck: true,
+            contextmenu: false,
+            skin: 'oxide',
+            content_style: 'body { font-family: Inter, Arial, sans-serif; font-size: 15px; line-height: 1.8; }',
+            setup: function (editor) {
+                const syncContent = function () {
+                    block.content = block.content || {};
+                    block.content.html = editor.getContent({ format: 'html' });
+                };
+                editor.on('init', function () {
+                    editor.focus();
+                    notify('Rich Text aktif. Gunakan toolbar untuk memformat teks.');
+                });
+                editor.on('input change undo redo SetContent', syncContent);
+                editor.on('blur', function () {
+                    syncContent();
+                    delete target.dataset.tinyEditing;
+                    target.classList.remove('rounded-md', 'outline', 'outline-2', 'outline-amber-400', 'outline-offset-4');
+                    editor.remove();
+                    renderInspector();
+                    renderPreview();
+                });
+            }
+        }).catch(function () {
+            delete target.dataset.tinyEditing;
+            target.classList.remove('rounded-md', 'outline', 'outline-2', 'outline-amber-400', 'outline-offset-4');
+            notify('TinyMCE gagal dimuat. Silakan muat ulang halaman.', true);
+        });
+    }
+
     // Direct editing on the invitation canvas: click text to edit in place.
     previewContent.addEventListener('click', function (event) {
         const blockElement = event.target.closest('[data-block-id]');
@@ -448,8 +498,15 @@
 
         if (!canEditText) return;
         let target = null, key = 'text';
+        if (block.type === 'paragraph' || block.type === 'html') {
+            target = blockElement.querySelector('.prose');
+            if (target) {
+                event.preventDefault();
+                startRichTextEditing(target, block);
+            }
+            return;
+        }
         if (block.type === 'heading') target = blockElement.querySelector('h1,h2,h3,h4');
-        else if (block.type === 'paragraph' || block.type === 'html') { target = blockElement.querySelector('.prose'); key = 'html'; }
         else if (block.type === 'button') target = blockElement.querySelector('a');
         else if (block.type === 'quote') target = blockElement.querySelector('blockquote');
         else if (block.type === 'countdown') { target = blockElement.querySelector('p'); key = 'label'; }
