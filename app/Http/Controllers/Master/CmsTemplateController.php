@@ -74,7 +74,12 @@ class CmsTemplateController extends Controller
             }
         };
         $collectMediaIds(is_array($schema['blocks'] ?? null) ? $schema['blocks'] : []);
-        $mediaUrls = CmsMedia::whereIn('id', array_unique($mediaIds))->pluck('url', 'id')->all();
+        $mediaUrls = empty($mediaIds)
+            ? []
+            : CmsMedia::whereIn('id', array_unique($mediaIds))
+                ->get(['id', 'file_path'])
+                ->mapWithKeys(fn (CmsMedia $media) => [$media->id => $media->url])
+                ->all();
 
         return view('master.cms.editor', compact('template', 'mediaUrls'));
     }
