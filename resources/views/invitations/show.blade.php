@@ -19,6 +19,14 @@
         $coverBg = is_string($cover['background_color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $cover['background_color']) ? $cover['background_color'] : '#183b32';
         $coverText = is_string($cover['text_color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $cover['text_color']) ? $cover['text_color'] : '#f5f0e7';
         $coverImage = is_string($cover['background_image_url'] ?? null) && preg_match('~^(https?://|/storage/)~i', $cover['background_image_url']) ? $cover['background_image_url'] : null;
+        $coverBackgroundType = in_array($cover['background_type'] ?? 'color', ['color', 'image', 'video', 'code'], true) ? $cover['background_type'] : 'color';
+        $coverCustomCss = is_string($cover['custom_css'] ?? null) ? $cover['custom_css'] : '';
+        $pageBackground = data_get($invitation->template_snapshot, 'schema.settings.page_background', []);
+        $pageBackground = is_array($pageBackground) ? $pageBackground : [];
+        $pageBackgroundType = in_array($pageBackground['type'] ?? 'color', ['color', 'image', 'video', 'code'], true) ? $pageBackground['type'] : 'color';
+        $pageBackgroundColor = is_string($pageBackground['color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $pageBackground['color']) ? $pageBackground['color'] : $background;
+        $pageBackgroundUrl = is_string($pageBackground['url'] ?? null) && preg_match('~^(https?://|/storage/)~i', $pageBackground['url']) ? $pageBackground['url'] : null;
+        $pageBackgroundCss = is_string($pageBackground['custom_css'] ?? null) ? $pageBackground['custom_css'] : '';
         $musicUrl = is_string($cover['music_url'] ?? null) && preg_match('~^(https?://|/storage/)~i', $cover['music_url']) ? $cover['music_url'] : null;
         $coverTitle = is_string($cover['title'] ?? null) ? $cover['title'] : 'The Wedding Of';
         $coverSubtitle = is_string($cover['subtitle'] ?? null) ? $cover['subtitle'] : $invitation->title;
@@ -29,16 +37,34 @@
         html{scroll-behavior:smooth}
         .si-open{transition:opacity .7s ease,transform .7s ease}
         .si-open.is-hidden{opacity:0;transform:translateY(12px)}
-        #si-cover{background-color:{{ $coverBg }};color:{{ $coverText }};{{ $coverImage ? "background-image:linear-gradient(#0005,#0007),url('".e($coverImage)."');background-size:cover;background-position:center;" : '' }}}
+        body{background:{{ $pageBackgroundColor }}}
+        #si-cover{background-color:{{ $coverBg }};color:{{ $coverText }}}
+        #si-cover .si-cover-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+        #si-cover .si-cover-shade{position:absolute;inset:0;background:linear-gradient(#0004,#0007);z-index:-1}
+        #si-cover .si-cover-inner{position:relative;z-index:1}
         #si-invitation-content{display:none} #si-invitation-content.is-visible{display:block}
+        @if($coverCustomCss) #si-cover{ {{ $coverCustomCss }} } @endif
+        @if($pageBackgroundCss) body{ {{ $pageBackgroundCss }} } @endif
     </style>
 </head>
 <body class="min-h-screen text-stone-800">
+@if($pageBackgroundUrl && $pageBackgroundType==='image')
+    <img src="{{ $pageBackgroundUrl }}" alt="" class="fixed inset-0 -z-10 h-full w-full object-cover" aria-hidden="true">
+@elseif($pageBackgroundUrl && $pageBackgroundType==='video')
+    <video src="{{ $pageBackgroundUrl }}" class="fixed inset-0 -z-10 h-full w-full object-cover" autoplay muted loop playsinline aria-hidden="true"></video>
+@endif
 @if($musicUrl)
     <audio id="si-cover-music" src="{{ $musicUrl }}" loop preload="none"></audio>
 @endif
-<section id="si-cover" class="fixed inset-0 z-50 flex min-h-screen items-center justify-center px-6 py-12 text-center">
-    <div class="w-full max-w-xl rounded-[2rem] border border-white/20 bg-black/10 px-7 py-14 backdrop-blur-[2px] md:px-12">
+<section id="si-cover" class="fixed inset-0 z-50 flex min-h-screen items-center justify-center overflow-hidden px-6 py-12 text-center">
+    @if($coverImage && $coverBackgroundType==='image')
+        <img src="{{ $coverImage }}" alt="" class="si-cover-media" aria-hidden="true">
+        <div class="si-cover-shade"></div>
+    @elseif($coverImage && $coverBackgroundType==='video')
+        <video src="{{ $coverImage }}" class="si-cover-media" autoplay muted loop playsinline aria-hidden="true"></video>
+        <div class="si-cover-shade"></div>
+    @endif
+    <div class="si-cover-inner w-full max-w-xl rounded-[2rem] border border-white/20 bg-black/10 px-7 py-14 backdrop-blur-[2px] md:px-12">
         <p class="text-xs uppercase tracking-[.35em] opacity-80">{{ $coverTitle }}</p>
         <h1 class="mt-6 font-serif text-4xl leading-tight md:text-6xl">{{ $invitation->groom_name }} <span class="text-amber-300">&amp;</span> {{ $invitation->bride_name }}</h1>
         <div class="mx-auto mt-8 h-px w-20 bg-current opacity-50"></div>
