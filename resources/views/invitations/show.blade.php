@@ -56,10 +56,10 @@
         .si-open{transition:opacity .7s ease,transform .7s ease}
         .si-open.is-hidden{opacity:0;transform:translateY(12px)}
         body{background:{{ $pageBackgroundColor }}}
-        #si-cover{background-color:{{ $coverBg }};color:{{ $coverText }}}
-        #si-cover .si-cover-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
-        #si-cover .si-cover-shade{position:absolute;inset:0;background:linear-gradient(#0004,#0007);z-index:-1}
-        #si-cover .si-cover-inner{position:relative;z-index:1}
+        #si-cover{background-color:{{ $coverBg }};color:{{ $coverText }};isolation:isolate}
+        #si-cover .si-cover-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+        #si-cover .si-cover-shade{position:absolute;inset:0;background:linear-gradient(#0004,#0007);z-index:1}
+        #si-cover .si-cover-inner{position:relative;z-index:2}
         #si-invitation-content{display:none} #si-invitation-content.is-visible{display:block}
         @if($coverCustomCss) #si-cover{ {{ $coverCustomCss }} } @endif
         @if($pageBackgroundCss) body{ {{ $pageBackgroundCss }} } @endif
