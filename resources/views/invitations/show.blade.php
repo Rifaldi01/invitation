@@ -12,16 +12,42 @@
         $background = is_string($design['background'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $design['background']) ? $design['background'] : '#f5f0e7';
         $font = in_array($design['font'] ?? '', ['Georgia', 'Arial', 'system-ui'], true) ? $design['font'] : 'Georgia';
         $blocks = $invitation->blocks ?? [];
+        // Cover is read from the immutable Master template snapshot; User cannot edit these settings.
+        $cover = data_get($invitation->template_snapshot, 'schema.settings.cover', []);
+        $cover = is_array($cover) ? $cover : [];
+        $coverBg = is_string($cover['background_color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $cover['background_color']) ? $cover['background_color'] : '#183b32';
+        $coverText = is_string($cover['text_color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $cover['text_color']) ? $cover['text_color'] : '#f5f0e7';
+        $coverImage = is_string($cover['background_image_url'] ?? null) && preg_match('~^(https?://|/storage/)~i', $cover['background_image_url']) ? $cover['background_image_url'] : null;
+        $musicUrl = is_string($cover['music_url'] ?? null) && preg_match('~^(https?://|/storage/)~i', $cover['music_url']) ? $cover['music_url'] : null;
+        $coverTitle = is_string($cover['title'] ?? null) ? $cover['title'] : 'The Wedding Of';
+        $coverSubtitle = is_string($cover['subtitle'] ?? null) ? $cover['subtitle'] : $invitation->title;
+        $coverButton = is_string($cover['button_text'] ?? null) ? $cover['button_text'] : 'Buka Undangan';
     @endphp
     <style>
         body{background:{{ $background }};font-family:{{ $font }},serif}
         html{scroll-behavior:smooth}
         .si-open{transition:opacity .7s ease,transform .7s ease}
         .si-open.is-hidden{opacity:0;transform:translateY(12px)}
+        #si-cover{background-color:{{ $coverBg }};color:{{ $coverText }};{{ $coverImage ? "background-image:linear-gradient(#0005,#0007),url('".e($coverImage)."');background-size:cover;background-position:center;" : '' }}}
+        #si-invitation-content{display:none} #si-invitation-content.is-visible{display:block}
     </style>
 </head>
 <body class="min-h-screen text-stone-800">
-<main class="mx-auto max-w-4xl px-4 py-8 md:px-8">
+@if($musicUrl)
+    <audio id="si-cover-music" src="{{ $musicUrl }}" loop preload="none"></audio>
+@endif
+<section id="si-cover" class="fixed inset-0 z-50 flex min-h-screen items-center justify-center px-6 py-12 text-center">
+    <div class="w-full max-w-xl rounded-[2rem] border border-white/20 bg-black/10 px-7 py-14 backdrop-blur-[2px] md:px-12">
+        <p class="text-xs uppercase tracking-[.35em] opacity-80">{{ $coverTitle }}</p>
+        <h1 class="mt-6 font-serif text-4xl leading-tight md:text-6xl">{{ $invitation->groom_name }} <span class="text-amber-300">&amp;</span> {{ $invitation->bride_name }}</h1>
+        <div class="mx-auto mt-8 h-px w-20 bg-current opacity-50"></div>
+        <p class="mt-7 text-sm tracking-wide opacity-80">Kepada Yth.</p>
+        <p class="mt-2 font-serif text-2xl md:text-3xl">{{ $recipient?->name ?? 'Tamu Undangan' }}</p>
+        <p class="mt-5 text-sm opacity-80">{{ $coverSubtitle }}</p>
+        <button id="si-open-invitation" type="button" class="mt-9 rounded-full border border-current px-8 py-3 text-sm font-semibold tracking-wide transition hover:bg-white hover:text-emerald-950">{{ $coverButton }}</button>
+    </div>
+</section>
+<main id="si-invitation-content" class="mx-auto max-w-4xl px-4 py-8 md:px-8">
     @if(count($blocks))
         @foreach($blocks as $block)
             @if($block['visible'] ?? true)
@@ -43,5 +69,20 @@
         <p class="mt-4 text-[10px] tracking-[.25em]">POWERED BY SATYAINVITE</p>
     </footer>
 </main>
+<script>
+(function () {
+    const cover = document.getElementById('si-cover');
+    const openButton = document.getElementById('si-open-invitation');
+    const content = document.getElementById('si-invitation-content');
+    const music = document.getElementById('si-cover-music');
+    if (!cover || !openButton || !content) return;
+    openButton.addEventListener('click', function () {
+        cover.classList.add('si-open','is-hidden');
+        content.classList.add('is-visible');
+        window.setTimeout(function () { cover.remove(); }, 750);
+        if (music) music.play().catch(function () {});
+    });
+})();
+</script>
 </body>
 </html>
