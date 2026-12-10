@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CmsMedia;
 use App\Models\InvitationTemplate;
 use App\Models\TemplateRevision;
+use App\Models\WeddingInvitation;
 use App\Services\BlockValidator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
