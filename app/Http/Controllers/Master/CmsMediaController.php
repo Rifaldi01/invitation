@@ -100,11 +100,17 @@ class CmsMediaController extends Controller
 
         $usedInTemplates = InvitationTemplate::query()->get(['id', 'schema'])->contains(
             fn ($template) => $referencesMedia(data_get($template->schema, 'blocks', []))
+                || (int) data_get($template->schema, 'settings.cover.background_media_id') === $media->id
+                || (int) data_get($template->schema, 'settings.cover.music_media_id') === $media->id
+                || (int) data_get($template->schema, 'settings.page_background.media_id') === $media->id
         );
-        $usedInInvitations = WeddingInvitation::query()->get(['id', 'blocks'])->contains(
+        $usedInInvitations = WeddingInvitation::query()->get(['id', 'blocks', 'template_snapshot'])->contains(
             fn ($invitation) => $referencesMedia($invitation->blocks ?? [])
+                || (int) data_get($invitation->template_snapshot, 'schema.settings.cover.background_media_id') === $media->id
+                || (int) data_get($invitation->template_snapshot, 'schema.settings.cover.music_media_id') === $media->id
+                || (int) data_get($invitation->template_snapshot, 'schema.settings.page_background.media_id') === $media->id
         );
-        abort_if($usedInTemplates || $usedInInvitations, 422, 'File masih digunakan oleh template atau undangan.');
+        abort_if($usedInTemplates || $usedInInvitations, 422, 'File masih digunakan oleh template, sampul, musik, atau background undangan.');
         Storage::disk('public')->delete($media->file_path);
         $media->delete();
 
