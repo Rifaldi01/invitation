@@ -19,7 +19,7 @@
         $coverBg = is_string($cover['background_color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $cover['background_color']) ? $cover['background_color'] : '#183b32';
         $coverText = is_string($cover['text_color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $cover['text_color']) ? $cover['text_color'] : '#f5f0e7';
         $coverImage = is_string($cover['background_image_url'] ?? null) && preg_match('~^(https?://|/storage/)~i', $cover['background_image_url']) ? $cover['background_image_url'] : null;
-        $coverBackgroundType = in_array($cover['background_type'] ?? 'color', ['color', 'image', 'video', 'code'], true) ? $cover['background_type'] : 'color';
+        $coverBackgroundType = in_array($cover['background_type'] ?? 'color', ['color', 'image', 'video', 'code'], true) ? ($cover['background_type'] ?? 'color') : 'color';
         $coverCustomCss = is_string($cover['custom_css'] ?? null) ? $cover['custom_css'] : '';
         $pageBackground = data_get($invitation->template_snapshot, 'schema.settings.page_background', []);
         $pageBackground = is_array($pageBackground) ? $pageBackground : [];
