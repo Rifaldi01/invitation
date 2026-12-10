@@ -75,7 +75,7 @@
     <audio id="si-cover-music" src="{{ $musicUrl }}" loop preload="none"></audio>
 @endif
 @if($youtubeMusicId)
-    <div id="si-youtube-music" class="pointer-events-none fixed -left-[9999px] top-0 h-px w-px overflow-hidden" aria-hidden="true"></div>
+    <div id="si-youtube-music" class="fixed bottom-4 right-4 z-40 hidden h-[200px] w-[200px] overflow-hidden rounded-xl bg-black shadow-xl" aria-label="Pemutar musik YouTube"></div>
 @endif
 <section id="si-cover" class="fixed inset-0 z-50 flex min-h-screen items-center justify-center overflow-hidden px-6 py-12 text-center">
     @if($coverImage && $coverBackgroundType==='image')
@@ -134,13 +134,14 @@
         // Start YouTube playback only in the visitor's explicit button-click gesture.
         if (youtubeMusic && youtubeMusicId) {
             const player = document.createElement('iframe');
-            player.width = '1';
-            player.height = '1';
+            player.width = '200';
+            player.height = '200';
             player.title = 'Background music';
             player.allow = 'autoplay; encrypted-media';
             player.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(youtubeMusicId)
                 + '?autoplay=1&loop=1&playlist=' + encodeURIComponent(youtubeMusicId)
-                + '&controls=0&playsinline=1&rel=0';
+                + '&controls=1&playsinline=1&rel=0';
+            youtubeMusic.classList.remove('hidden');
             youtubeMusic.appendChild(player);
         }
     });
