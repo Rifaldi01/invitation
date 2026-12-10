@@ -126,6 +126,7 @@
 <script>
     window.CMS_INITIAL_SCHEMA = @js($template->schema ?? ['version'=>3,'settings'=>[],'blocks'=>[]]);
     window.CMS_UPLOAD_URL = @js(route('master.media.store'));
+    window.CMS_MEDIA_URLS = @js($mediaUrls ?? []);
 </script>
 <script src="{{ asset('assets/js/cms-editor.js') }}"></script>
 </body>
