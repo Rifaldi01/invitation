@@ -11,6 +11,7 @@ use App\Services\BlockRenderer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class InvitationController extends Controller
@@ -596,7 +597,7 @@ class InvitationController extends Controller
         }
 
         $created = [];
-        \\DB::transaction(function () use ($invitation, $names, &$created) {
+        DB::transaction(function () use ($invitation, $names, &$created) {
             foreach ($names as $name) {
                 $recipient = $invitation->recipients()->create([
                     'name' => $name,
