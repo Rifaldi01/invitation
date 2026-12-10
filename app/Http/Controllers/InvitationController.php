@@ -539,6 +539,13 @@ class InvitationController extends Controller
             ->exists();
     }
 
+    public function previewInvitation(Request $request, WeddingInvitation $invitation, BlockRenderer $renderer)
+    {
+        abort_unless((int) $invitation->user_id === (int) $request->user()->id, 403);
+
+        return view('invitations.show', compact('invitation', 'renderer'));
+    }
+
     public function show(string $slug)
     {
         $invitation = WeddingInvitation::where('slug', $slug)->firstOrFail();
