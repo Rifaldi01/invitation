@@ -35,6 +35,7 @@
  function find(id,list=schema.blocks,parent=null){for(const b of list){if(b.id===id)return {block:b,list,parent};const f=find(id,b.children||[],b);if(f)return f;}return null;}
  function preview(b){const c=b.content||{},s=b.style||{};const css=['text-align:'+esc(s.align||'center'),'color:'+esc(s.color||'#374151')];['background','backgroundColor','padding','margin','gap','borderRadius','fontSize','fontWeight','lineHeight','letterSpacing','width','maxWidth','minHeight'].forEach(k=>{if(s[k])css.push(({backgroundColor:'background-color',borderRadius:'border-radius',fontSize:'font-size',fontWeight:'font-weight',lineHeight:'line-height',letterSpacing:'letter-spacing',maxWidth:'max-width',minHeight:'min-height'}[k]||k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()))+':'+esc(s[k]));});
  let body='';
+ if(b.type==='modal')body='<button class="inline-block rounded-full bg-emerald-800 px-5 py-2 text-white">'+esc(c.trigger_text||'Lihat Pembayaran')+'</button><div class="mt-2 rounded-lg border border-dashed p-3 text-xs">'+esc(c.title||'Informasi Pembayaran')+' · '+esc(c.bank_name||'QRIS / Rekening')+'</div>';
  if(b.type==='heading')body='<div class="font-serif text-3xl">'+esc(c.text)+'</div>';
  else if(b.type==='paragraph'||b.type==='html')body='<div>'+esc((c.html||'').replace(/<[^>]*>/g,' '))+'</div>';
  else if(b.type==='image')body=c.media_id&&mediaUrls[c.media_id]?'<img src="'+esc(mediaUrls[c.media_id])+'" alt="'+esc(c.alt||'')+'" style="max-width:100%;max-height:260px;object-fit:cover;border-radius:9px">':'<div class="rounded-lg bg-stone-100 p-8 text-stone-400">▧ '+esc(c.alt||'Image')+'</div>';
@@ -146,6 +147,7 @@
  h+=input('Text color','color',s.color||'#374151','color','style')+input('Background color','backgroundColor',s.backgroundColor||'#ffffff','color','style');
  h+=select('Text alignment','align',s.align||'center',[['left','Left'],['center','Center'],['right','Right'],['justify','Justify']],'style');
  ['padding','margin','gap','width','maxWidth','minHeight','borderRadius','fontSize','fontWeight','lineHeight','letterSpacing'].forEach(k=>h+=input(k,k,s[k]||'','text','style'));
+ if(['image','card'].includes(b.type))h+='<label class="cms-label">Bentuk '+(b.type==='image'?'foto':'card')+'<select class="cms-input" data-style="borderRadius"><option value="0">Kotak / Square</option><option value="12px">Rounded</option><option value="24px">Extra rounded</option><option value="9999px">Pill / Lingkaran</option></select></label>';
  h+='<label class="cms-check"><input type="checkbox" data-visible '+(b.visible?'checked':'')+'> Visible on invitation</label>';
  h+='<div class="cms-inspector-title">User permissions</div>';
  [['user_can_edit_text','User dapat mengubah teks / konten'],['user_can_replace_image','User dapat mengganti media'],['user_can_change_color','User dapat mengubah warna'],['user_can_change_alignment','User dapat mengubah perataan']].forEach(([k,l])=>h+='<label class="cms-check"><input type="checkbox" data-permission="'+k+'" '+(p[k]?'checked':'')+'> '+l+'</label>');
