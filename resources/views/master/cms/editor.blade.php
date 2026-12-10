@@ -116,8 +116,38 @@
                     <label class="cms-label">Judul sampul<input id="cover-title" class="cms-input" maxlength="100" value="{{ data_get($template->schema, 'settings.cover.title', 'The Wedding Of') }}" placeholder="The Wedding Of"></label>
                     <label class="cms-label">Subjudul sampul<input id="cover-subtitle" class="cms-input" maxlength="160" value="{{ data_get($template->schema, 'settings.cover.subtitle', '') }}" placeholder="Nama acara / salam pembuka"></label>
                     <label class="cms-label">Teks tombol buka<input id="cover-button-text" class="cms-input" maxlength="40" value="{{ data_get($template->schema, 'settings.cover.button_text', 'Buka Undangan') }}"></label>
-                    <label class="cms-label">URL gambar latar sampul<input id="cover-background-image" class="cms-input" maxlength="500" value="{{ data_get($template->schema, 'settings.cover.background_image_url', '') }}" placeholder="/storage/templates/cover.jpg atau https://..."></label>
-                    <label class="cms-label">URL musik sampul<input id="cover-music-url" class="cms-input" maxlength="500" value="{{ data_get($template->schema, 'settings.cover.music_url', '') }}" placeholder="/storage/music/intro.mp3 atau https://..."></label>
+                    <div class="cms-inspector-title mt-5">COVER BACKGROUND</div>
+                    <label class="cms-label">Jenis background sampul
+                        <select id="cover-background-type" class="cms-input">
+                            @foreach(['color'=>'Warna','image'=>'Image / GIF','video'=>'Video','code'=>'Custom CSS'] as $value=>$label)
+                                <option value="{{ $value }}" @selected(data_get($template->schema,'settings.cover.background_type','color')===$value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label class="cms-label">URL background sampul<input id="cover-background-image" class="cms-input" maxlength="1000" value="{{ data_get($template->schema, 'settings.cover.background_image_url', '') }}" placeholder="Opsional: URL image/GIF/video"></label>
+                    <button type="button" class="cms-media-pick w-full" data-master-upload="cover-background">＋ Upload image / GIF / video sampul</button>
+                    <p id="cover-background-selected" class="cms-panel-help">{{ data_get($template->schema,'settings.cover.background_image_name','Belum ada file background sampul dipilih') }}</p>
+                    <label class="cms-label">Custom CSS sampul<textarea id="cover-custom-css" class="cms-input" rows="5" placeholder="background: linear-gradient(...);">{{ data_get($template->schema, 'settings.cover.custom_css', '') }}</textarea></label>
+
+                    <div class="cms-inspector-title mt-5">INVITATION PAGE BACKGROUND</div>
+                    <label class="cms-label">Jenis background halaman
+                        <select id="page-background-type" class="cms-input">
+                            @foreach(['color'=>'Warna','image'=>'Image / GIF','video'=>'Video','code'=>'Custom CSS'] as $value=>$label)
+                                <option value="{{ $value }}" @selected(data_get($template->schema,'settings.page_background.type','color')===$value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label class="cms-label">Warna background halaman<input id="page-background-color" type="color" class="cms-input" value="{{ data_get($template->schema, 'settings.page_background.color', '#f5f0e7') }}"></label>
+                    <label class="cms-label">URL background halaman<input id="page-background-url" class="cms-input" maxlength="1000" value="{{ data_get($template->schema, 'settings.page_background.url', '') }}" placeholder="Opsional: URL image/GIF/video"></label>
+                    <button type="button" class="cms-media-pick w-full" data-master-upload="page-background">＋ Upload image / GIF / video halaman</button>
+                    <p id="page-background-selected" class="cms-panel-help">{{ data_get($template->schema,'settings.page_background.name','Belum ada file background halaman dipilih') }}</p>
+                    <label class="cms-label">Custom CSS background halaman<textarea id="page-background-css" class="cms-input" rows="5" placeholder="background: radial-gradient(...);">{{ data_get($template->schema, 'settings.page_background.custom_css', '') }}</textarea></label>
+
+                    <div class="cms-inspector-title mt-5">BACKGROUND MUSIC</div>
+                    <label class="cms-label">URL musik<input id="cover-music-url" class="cms-input" maxlength="1000" value="{{ data_get($template->schema, 'settings.cover.music_url', '') }}" placeholder="Opsional: URL MP3 / audio"></label>
+                    <button type="button" class="cms-media-pick w-full" data-master-upload="cover-music">＋ Upload musik sampul</button>
+                    <p id="cover-music-selected" class="cms-panel-help">{{ data_get($template->schema,'settings.cover.music_name','Belum ada musik dipilih') }}</p>
+                    <p class="cms-panel-help">Musik akan mulai diputar setelah pengunjung menekan tombol Buka Undangan.</p>
                 </section>
             </div>
         </aside>
