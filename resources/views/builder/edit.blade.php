@@ -444,7 +444,14 @@
         let html = '<div class="mb-3 rounded-xl bg-[#f5f0e7] p-3"><div class="text-xs font-bold text-emerald-900">' + escapeHtml(labels[block.type] || block.type) + '</div><div class="si-muted mt-1">Pengaturan mengikuti izin yang diberikan Master.</div></div>';
 
         if (canText) {
-            if (block.type === 'heading') {
+            if (block.type === 'modal') {
+                html += field('Teks tombol popup', 'trigger_text', content.trigger_text);
+                html += field('Judul popup', 'title', content.title);
+                html += textarea('Keterangan pembayaran', 'description', content.description);
+                html += field('Nama bank', 'bank_name', content.bank_name);
+                html += field('Nomor rekening', 'account_number', content.account_number);
+                html += field('Nama pemilik rekening', 'account_holder', content.account_holder);
+            } else if (block.type === 'heading') {
                 html += field('Teks judul', 'text', content.text);
             } else if (block.type === 'paragraph' || block.type === 'html') {
                 html += '<label class="si-label">Konten rich text</label>';
@@ -561,6 +568,7 @@
         if (type === 'section' || type === 'container' || type === 'column' || type === 'card' || type === 'row' || type === 'columns') {
             const grid = ['row','columns'].includes(type) ? 'display:grid;grid-template-columns:repeat(' + Math.max(1,Math.min(4,Number(c.columns) || 2)) + ',minmax(0,1fr));gap:1rem;' : '';
             body = '<div class="si-block-inner" style="' + grid + '">' + (block.children || []).map(renderPreviewBlock).join('') + '</div>';
+        } else if (type === 'modal') { body = '<button type="button" class="inline-flex rounded-full bg-emerald-800 px-6 py-3 text-white">' + escapeHtml(c.trigger_text || 'Lihat Pembayaran') + '</button><div class="mt-3 rounded-xl border border-stone-200 p-4"><strong>' + escapeHtml(c.title || 'Informasi Pembayaran') + '</strong><p class="mt-2 text-sm">' + escapeHtml(c.bank_name || '') + ' ' + escapeHtml(c.account_number || '') + '</p></div>'; 
         } else if (type === 'heading') {
             const level = ['h1','h2','h3','h4'].includes(c.level) ? c.level : 'h2';
             body = '<' + level + ' class="font-serif ' + (level === 'h1' ? 'text-4xl md:text-5xl' : (level === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl')) + '">' + escapeHtml(c.text || '') + '</' + level + '>';
