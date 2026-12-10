@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CmsMedia;
 use App\Models\InvitationTemplate;
+use App\Models\InvitationRecipient;
 use App\Models\SubscriptionPlan;
 use App\Models\WeddingInvitation;
 use App\Services\BlockRenderer;
@@ -553,6 +554,85 @@ class InvitationController extends Controller
         $renderer = app(BlockRenderer::class);
 
         return view('invitations.show', compact('invitation', 'renderer'));
+    }
+
+
+    public function recipients(Request $request, WeddingInvitation $invitation)
+    {
+        abort_unless((int) $invitation->user_id === (int) $request->user()->id, 403);
+
+        return response()->json([
+            'recipients' => $invitation->recipients()->latest()->get()->map(fn (InvitationRecipient $recipient) => [
+                'id' => $recipient->id,
+                'name' => $recipient->name,
+                'url' => $recipient->url,
+            ])->values(),
+        ]);
+    }
+
+    public function storeRecipients(Request $request, WeddingInvitation $invitation)
+    {
+        abort_unless((int) $invitation->user_id === (int) $request->user()->id, 403);
+
+        $data = $request->validate([
+            'names' => ['required', 'array', 'min:1', 'max:300'],
+            'names.*' => ['required', 'string', 'max:120'],
+        ]);
+
+        $names = collect($data['names'])
+            ->map(fn ($name) => trim(preg_replace('/\\s+/u', ' ', $name)))
+            ->filter(fn ($name) => $name !== '')
+            ->unique(fn ($name) => mb_strtolower($name))
+            ->values();
+
+        if ($names->isEmpty()) {
+            throw ValidationException::withMessages(['names' => 'Masukkan minimal satu nama tamu.']);
+        }
+
+        $created = [];
+        \\DB::transaction(function () use ($invitation, $names, &$created) {
+            foreach ($names as $name) {
+                $recipient = $invitation->recipients()->create([
+                    'name' => $name,
+                    'token' => Str::random(48),
+                ]);
+                $created[] = [
+                    'id' => $recipient->id,
+                    'name' => $recipient->name,
+                    'url' => $recipient->url,
+                ];
+            }
+        });
+
+        return response()->json([
+            'message' => count($created).' link undangan personal berhasil dibuat.',
+            'recipients' => $created,
+        ], 201);
+    }
+
+    public function destroyRecipient(Request $request, WeddingInvitation $invitation, InvitationRecipient $recipient)
+    {
+        abort_unless((int) $invitation->user_id === (int) $request->user()->id, 403);
+        abort_unless((int) $recipient->wedding_invitation_id === (int) $invitation->id, 404);
+
+        $recipient->delete();
+
+        return response()->json(['message' => 'Link tamu berhasil dihapus.']);
+    }
+
+    public function showGuest(string $slug, string $token)
+    {
+        $invitation = WeddingInvitation::where('slug', $slug)->firstOrFail();
+        abort_unless(
+            $invitation->status === 'published'
+            && (! $invitation->expires_at || $invitation->expires_at->isFuture()),
+            404
+        );
+
+        $recipient = $invitation->recipients()->where('token', $token)->firstOrFail();
+        $renderer = app(BlockRenderer::class);
+
+        return view('invitations.show', compact('invitation', 'recipient', 'renderer'));
     }
 
     private function activePlan(int $userId): ?SubscriptionPlan
