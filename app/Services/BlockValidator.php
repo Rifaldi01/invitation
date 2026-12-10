@@ -9,7 +9,7 @@ class BlockValidator
 {
     public const TYPES = [
         'heading', 'paragraph', 'image', 'gallery', 'audio', 'video', 'file',
-        'button', 'quote', 'divider', 'spacer', 'columns', 'countdown', 'html',
+        'button', 'icon', 'quote', 'divider', 'spacer', 'columns', 'countdown', 'html',
         'section', 'container', 'row', 'column', 'card', 'modal',
     ];
 
