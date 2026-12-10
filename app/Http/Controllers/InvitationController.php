@@ -207,7 +207,7 @@ class InvitationController extends Controller
     private function withLegacyEditablePermissions(array $blocks): array
     {
         $mediaTypes = ['image', 'gallery', 'audio', 'video', 'file'];
-        $layoutTypes = ['section', 'container', 'row', 'column', 'card', 'columns'];
+        $layoutTypes = ['section', 'container', 'row', 'column', 'card', 'columns', 'divider', 'spacer'];
 
         foreach ($blocks as &$block) {
             if (! is_array($block)) {
@@ -360,7 +360,7 @@ class InvitationController extends Controller
             $submittedContent = is_array($submittedBlock['content'] ?? null) ? $submittedBlock['content'] : [];
 
             if (($permissions['user_can_edit_text'] ?? true) === true
-                && ! in_array(($block['type'] ?? ''), ['section', 'container', 'row', 'column', 'card', 'columns'], true)) {
+                && ! in_array(($block['type'] ?? ''), ['section', 'container', 'row', 'column', 'card', 'columns', 'divider', 'spacer'], true)) {
                 foreach ($submittedContent as $key => $value) {
                     if (in_array($key, ['media_id', 'items'], true)) {
                         continue;
