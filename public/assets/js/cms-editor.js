@@ -81,6 +81,7 @@
  function drawInspector(){const f=selected?find(selected):null;$('#settings-empty').classList.toggle('hidden',!!f);inspector.classList.toggle('hidden',!f);inspector.innerHTML='';if(!f)return;const b=f.block,c=b.content||{},s=b.style||{},p=b.permissions||{};let h='<div class="cms-inspector-title">'+esc(labels[b.type]||b.type)+'</div>';
  const keys={heading:['text','level'],paragraph:['html'],section:['label'],container:['label'],row:['columns'],column:['label'],card:['label'],columns:['columns'],image:['alt','caption','media_id'],gallery:[],audio:['media_id'],video:['media_id'],file:['label','media_id'],button:['text','url'],quote:['text','author'],countdown:['label','date'],spacer:['height'],html:['html']};
  (keys[b.type]||[]).forEach(k=>{if(k==='level'){h+=select('Heading level',k,c[k]||'h2',[['h1','H1'],['h2','H2'],['h3','H3'],['h4','H4']]);return;}if(k==='html'){h+='<label class="cms-label">HTML / Rich text<textarea class="cms-input" rows="5" data-content="'+k+'">'+esc(c[k]||'')+'</textarea></label>';return;}if(k==='media_id'){const purpose=b.type==='gallery'?'gallery':b.type==='file'?'file':b.type;h+='<div class="cms-label">Media '+(c[k]?'(ID #'+esc(c[k])+')':'')+'<button type="button" class="cms-media-pick" data-media-upload="'+purpose+'">＋ Upload / ganti media</button></div>';return;}h+=input(k.replace(/_/g,' '),k,c[k],k==='columns'||k==='height'?'number':'text');});
+ if(b.type==='gallery')h+='<div class="cms-label">Foto galeri<button type="button" class="cms-media-pick" data-media-upload="gallery">＋ Upload foto ke galeri</button></div>';
  h+='<div class="cms-inspector-title">Style & Layout</div>';
  h+=input('Text color','color',s.color||'#374151','color','style')+input('Background color','backgroundColor',s.backgroundColor||'#ffffff','color','style');
  h+=select('Text alignment','align',s.align||'center',[['left','Left'],['center','Center'],['right','Right'],['justify','Justify']],'style');
@@ -126,7 +127,14 @@
      const result=await response.json().catch(()=>({}));
      if(!response.ok)throw new Error(result.message||(result.errors&&result.errors.file?result.errors.file[0]:'Upload gagal.'));
      const found=selected?find(selected):null;if(!found)throw new Error('Pilih blok terlebih dahulu.');
-     snapshot();found.block.content=found.block.content||{};found.block.content.media_id=result.id;mediaUrls[result.id]=result.url;
+     snapshot();found.block.content=found.block.content||{};
+     if(pendingMediaPurpose==='gallery'){
+       found.block.content.items=Array.isArray(found.block.content.items)?found.block.content.items:[];
+       found.block.content.items.push({media_id:result.id,alt:file.name});
+     }else{
+       found.block.content.media_id=result.id;
+     }
+     mediaUrls[result.id]=result.url;
      uploadResult.textContent='Upload berhasil: '+result.name;
      uploadModal.classList.add('hidden');draw();drawInspector();
    }catch(error){uploadResult.textContent=error.message||'Upload gagal.';}
