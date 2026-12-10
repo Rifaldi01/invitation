@@ -12,6 +12,7 @@
         $background = is_string($design['background'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $design['background']) ? $design['background'] : '#f5f0e7';
         $font = in_array($design['font'] ?? '', ['Georgia', 'Arial', 'system-ui'], true) ? $design['font'] : 'Georgia';
         $blocks = $invitation->blocks ?? [];
+        $recipient = $recipient ?? null;
         // Cover is read from the immutable Master template snapshot; User cannot edit these settings.
         $cover = data_get($invitation->template_snapshot, 'schema.settings.cover', []);
         $cover = is_array($cover) ? $cover : [];
