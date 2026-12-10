@@ -472,13 +472,6 @@
             draw();
             return;
         }
-        if (event.target.closest('[data-delete-selected]')) {
-            const found = selectedId ? findBlock(selectedId) : null;
-            if (!found || !found.parent || !found.parent.permissions || found.parent.permissions.user_can_delete_section !== true) return;
-            found.list.splice(found.index, 1);
-            selectedId = null;
-            draw();
-        }
     });
     filePicker.addEventListener('change', function () {
         if (!pendingUpload || !filePicker.files.length) return;
