@@ -185,7 +185,8 @@
  document.addEventListener('click',e=>{
    const button=e.target.closest('[data-master-upload]');if(!button)return;
    const target=button.dataset.masterUpload;
-   const purpose=target==='cover-music'?'cover_music':target==='cover-background'?'cover_image':'page_background_image';
+   const selectedType=target==='cover-background'?$('#cover-background-type').value:$('#page-background-type').value;
+   const purpose=target==='cover-music'?'cover_music':target==='cover-background'?(selectedType==='video'?'cover_video':'cover_image'):(selectedType==='video'?'page_background_video':'page_background_image');
    openMediaUpload(purpose,target);
  });
  $('#close-upload').addEventListener('click',()=>uploadModal.classList.add('hidden'));
@@ -236,13 +237,23 @@
    schema.version=3;
    schema.settings.user_permissions_version=1;
    schema.settings.cover={
+     ...(schema.settings.cover||{}),
      background_color:$('#cover-background-color')?.value||'#183b32',
      text_color:$('#cover-text-color')?.value||'#f5f0e7',
      title:$('#cover-title')?.value||'The Wedding Of',
      subtitle:$('#cover-subtitle')?.value||'',
      button_text:$('#cover-button-text')?.value||'Buka Undangan',
+     background_type:$('#cover-background-type')?.value||'color',
      background_image_url:$('#cover-background-image')?.value.trim()||'',
+     custom_css:$('#cover-custom-css')?.value||'',
      music_url:$('#cover-music-url')?.value.trim()||''
+   };
+   schema.settings.page_background={
+     ...(schema.settings.page_background||{}),
+     type:$('#page-background-type')?.value||'color',
+     color:$('#page-background-color')?.value||'#f5f0e7',
+     url:$('#page-background-url')?.value.trim()||'',
+     custom_css:$('#page-background-css')?.value||''
    };
    hidden.value=JSON.stringify(schema);
  });
