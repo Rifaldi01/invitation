@@ -15,6 +15,25 @@
     if (!is_string($mediaUrl) || trim($mediaUrl) === '') $mediaUrl = null;
     $galleryItems = is_array($content['items'] ?? null) ? $content['items'] : [];
     $children = is_array($block['children'] ?? null) ? $block['children'] : [];
+    $iconPaths = [
+        'heart' => ['M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z'],
+        'calendar' => ['M8 2v4','M16 2v4','M3 10h18','M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z'],
+        'clock' => ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z','M12 6v6l4 2'],
+        'pin' => ['M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z','M12 10a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z'],
+        'music' => ['M9 18V5l12-2v13','M9 18a3 3 0 1 1-3-3c1.7 0 3 1.3 3 3Z','M21 16a3 3 0 1 1-3-3c1.7 0 3 1.3 3 3Z'],
+        'camera' => ['M14 5l1.5 2H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4.5L10 5h4Z','M12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z'],
+        'gift' => ['M20 12v10H4V12','M2 7h20v5H2z','M12 7v15','M12 7H7.5a2.5 2.5 0 1 1 2.5-2.5C10 6 12 7 12 7Z','M12 7h4.5A2.5 2.5 0 1 0 14 4.5C14 6 12 7 12 7Z'],
+        'rings' => ['M7 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z','M17 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z'],
+        'church' => ['M3 21h18','M5 21V10l7-5 7 5v11','M9 21v-6h6v6','M12 2v5','M9 4h6'],
+        'flower' => ['M12 12c-4-7-9-3-5 1-6 4-1 9 3 5 4 6 9 1 5-3 6-4 1-9-3-5Z','M12 12v.01'],
+        'star' => ['m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8l-6.2 3.2L7 14.2 2 9.3l6.9-1L12 2Z'],
+        'mail' => ['M3 5h18v14H3z','m3 6 9 7 9-7'],
+        'phone' => ['M5 3h4l2 5-3 2a16 16 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z'],
+        'check' => ['m5 12 4 4L19 6'],
+        'sparkles' => ['m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z','m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2L19 14Z'],
+    ];
+    $iconName = is_string($content['name'] ?? null) && isset($iconPaths[$content['name']]) ? $content['name'] : 'heart';
+    $iconSize = is_numeric($content['size'] ?? null) ? max(12, min(240, (int) $content['size'])) : 48;
 @endphp
 <section class="si-render-block si-block-{{ $type }}" data-block-id="{{ $block['id'] ?? '' }}" style="{{ $inlineStyle }}">
     @switch($type)
@@ -37,6 +56,15 @@
             @break
         @case('modal')
             <div><button type="button" class="inline-flex rounded-full bg-emerald-900 px-6 py-3 font-semibold text-white" onclick="this.nextElementSibling.showModal()">{{ $content['trigger_text'] ?? 'Lihat Pembayaran' }}</button><dialog class="w-[min(92vw,520px)] rounded-2xl p-0 shadow-2xl backdrop:bg-stone-950/60"><div class="relative p-6 text-center"><button type="button" class="absolute right-4 top-3 text-2xl text-stone-500" onclick="this.closest('dialog').close()" aria-label="Tutup">×</button><h3 class="pr-6 font-serif text-2xl">{{ $content['title'] ?? 'Informasi Pembayaran' }}</h3>@if(!empty($content['description']))<p class="mt-2 text-sm text-stone-600">{{ $content['description'] }}</p>@endif @if($mediaUrl)<img src="{{ $mediaUrl }}" alt="QRIS" class="mx-auto mt-4 max-h-72 w-auto rounded-xl object-contain">@endif @if(!empty($content['bank_name']) || !empty($content['account_number']))<div class="mt-4 rounded-xl bg-stone-50 p-4 text-left"><p class="text-xs uppercase tracking-wider text-stone-500">{{ $content['bank_name'] ?? 'Rekening' }}</p><p class="mt-1 text-xl font-bold tracking-wider">{{ $content['account_number'] ?? '' }}</p><p class="mt-1 text-sm text-stone-600">a.n. {{ $content['account_holder'] ?? '' }}</p></div>@endif</div></dialog></div>
+            @break
+        @case('icon')
+            <span class="inline-flex items-center justify-center" role="img" aria-label="{{ $content['aria_label'] ?? ucfirst($iconName) }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="{{ $iconSize }}" height="{{ $iconSize }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    @foreach($iconPaths[$iconName] as $path)
+                        <path d="{{ $path }}"></path>
+                    @endforeach
+                </svg>
+            </span>
             @break
         @case('heading')
             @php $level = in_array($content['level'] ?? 'h2', ['h1','h2','h3','h4'], true) ? $content['level'] : 'h2'; @endphp
