@@ -53,6 +53,26 @@ class CmsMediaController extends Controller
         };
     }
 
+    /**
+     * Verify MP3 content instead of trusting the filename alone.
+     */
+    private function isMp3File(UploadedFile $file): bool
+    {
+        $handle = @fopen($file->getRealPath(), 'rb');
+        if (! $handle) {
+            return false;
+        }
+
+        $header = fread($handle, 3);
+        fclose($handle);
+
+        // ID3 metadata header or an MPEG audio frame sync word.
+        return $header === 'ID3'
+            || (strlen($header) >= 2
+                && ord($header[0]) === 0xFF
+                && (ord($header[1]) & 0xE0) === 0xE0);
+    }
+
     public function index(Request $request)
     {
         $this->authorizeMaster($request);
@@ -90,9 +110,22 @@ class CmsMediaController extends Controller
         ]);
 
         $mime = $file->getMimeType();
+        $purpose = $request->input('purpose');
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        // Some PHP/Fileinfo installations report valid MP3 uploads as
+        // application/octet-stream. Verify the actual MP3 header before normalizing.
+        if (
+            in_array($purpose, ['audio', 'cover_music'], true)
+            && $extension === 'mp3'
+            && $this->isMp3File($file)
+        ) {
+            $mime = 'audio/mpeg';
+        }
+
         $allowed = [
             'image' => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-            'audio' => ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/x-aac', 'audio/x-m4a'],
+            'audio' => ['audio/mpeg', 'audio/mp3', 'audio/x-mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/x-aac', 'audio/x-m4a'],
             'video' => ['video/mp4', 'video/webm', 'video/quicktime'],
             'document' => ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
         ];
@@ -105,11 +138,8 @@ class CmsMediaController extends Controller
             }
         }
 
-        $purpose = $request->input('purpose');
-
         // Some audio-only MP4/M4A files are reported by PHP fileinfo as video/mp4.
         // When the CMS explicitly requests audio, treat this container as audio media.
-        $extension = strtolower($file->getClientOriginalExtension());
         if (
             in_array($purpose, ['audio', 'cover_music'], true)
             && $mime === 'video/mp4'
