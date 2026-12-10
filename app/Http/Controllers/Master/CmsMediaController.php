@@ -105,13 +105,24 @@ class CmsMediaController extends Controller
             }
         }
 
+        $purpose = $request->input('purpose');
+
+        // Some audio-only MP4/M4A files are reported by PHP fileinfo as video/mp4.
+        // When the CMS explicitly requests audio, treat this container as audio media.
+        $extension = strtolower($file->getClientOriginalExtension());
+        if (
+            in_array($purpose, ['audio', 'cover_music'], true)
+            && $mime === 'video/mp4'
+            && in_array($extension, ['mp4', 'm4a'], true)
+        ) {
+            $type = 'audio';
+        }
+
         if (! $type) {
             throw ValidationException::withMessages([
                 'file' => 'Format file tidak diizinkan. MIME yang terdeteksi: '.($mime ?: 'tidak diketahui').'.',
             ]);
         }
-
-        $purpose = $request->input('purpose');
         $expectedType = in_array($purpose, ['gallery', 'cover_image', 'page_background_image'], true) ? 'image'
             : (in_array($purpose, ['cover_video', 'page_background_video'], true) ? 'video'
                 : ($purpose === 'cover_music' ? 'audio' : ($purpose === 'file' ? 'document' : $purpose)));
