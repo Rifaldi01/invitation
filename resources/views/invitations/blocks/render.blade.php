@@ -46,7 +46,7 @@
             <div class="prose mx-auto max-w-none leading-8">{!! $renderer->safeHtml($content['html'] ?? '') !!}</div>
             @break
         @case('image')
-            @if($mediaUrl)<figure><img src="{{ $mediaUrl }}" alt="{{ $content['alt'] ?? '' }}" loading="lazy" class="mx-auto max-h-[650px] rounded-2xl object-cover">@if(!empty($content['caption']))<figcaption class="mt-2 text-sm text-stone-500">{{ $content['caption'] }}</figcaption>@endif</figure>@endif
+            @if($mediaUrl)<figure><img src="{{ $mediaUrl }}" alt="{{ $content['alt'] ?? '' }}" loading="lazy" class="mx-auto max-h-[650px] object-cover" style="border-radius:{{ is_string($style['borderRadius'] ?? null) ? $style['borderRadius'] : '16px' }}">@if(!empty($content['caption']))<figcaption class="mt-2 text-sm text-stone-500">{{ $content['caption'] }}</figcaption>@endif</figure>@endif
             @break
         @case('audio')
             @if($mediaUrl)<audio controls preload="none" class="mx-auto w-full max-w-md" @if(!empty($content['loop'])) loop @endif><source src="{{ $mediaUrl }}">Browser Anda tidak mendukung pemutar audio.</audio>@endif
