@@ -23,8 +23,8 @@ class BlockRenderer
             $attributes = $match[2];
 
             if ($tag === 'a') {
-                preg_match('/\\bhref\\s*=\\s*(["\\'])(.*?)\\1/i', $attributes, $hrefMatch);
-                $href = html_entity_decode($hrefMatch[2] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                preg_match('/\\bhref\\s*=\\s*"([^"]*)"/i', $attributes, $hrefMatch);
+                $href = html_entity_decode($hrefMatch[1] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 if ($href !== '' && preg_match('/^(https?:\\/\\/|mailto:|tel:|\\/|#)/i', $href)) {
                     return '<a href="'.e($href).'" target="_blank" rel="noopener noreferrer">';
                 }
@@ -33,9 +33,9 @@ class BlockRenderer
             }
 
             if ($tag === 'span') {
-                preg_match('/\\bstyle\\s*=\\s*(["\\'])(.*?)\\1/i', $attributes, $styleMatch);
+                preg_match('/\\bstyle\\s*=\\s*"([^"]*)"/i', $attributes, $styleMatch);
                 $safeStyles = [];
-                foreach (explode(';', $styleMatch[2] ?? '') as $declaration) {
+                foreach (explode(';', $styleMatch[1] ?? '') as $declaration) {
                     if (! str_contains($declaration, ':')) {
                         continue;
                     }
