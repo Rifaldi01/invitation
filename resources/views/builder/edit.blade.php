@@ -417,6 +417,95 @@
         });
     }
 
+    // Direct editing on the invitation canvas: click text to edit in place.
+    previewContent.addEventListener('click', function (event) {
+        const blockElement = event.target.closest('[data-block-id]');
+        if (!blockElement) return;
+        const found = findBlock(blockElement.dataset.blockId);
+        if (!found) return;
+        selectedId = found.block.id;
+        const block = found.block;
+        const permissions = block.permissions || {};
+        const layoutTypes = ['section','container','row','column','card','columns','divider','spacer'];
+        const mediaTypes = ['image','gallery','audio','video','file'];
+        const canEditText = !layoutTypes.includes(block.type) && permissions.user_can_edit_text !== false;
+        const canReplaceMedia = mediaTypes.includes(block.type) && permissions.user_can_replace_image !== false;
+
+        if (canReplaceMedia && (
+            (block.type === 'image' && event.target.closest('img,figure,.si-block-image')) ||
+            (block.type === 'gallery' && event.target.closest('img,.si-block-gallery')) ||
+            (['audio','video','file'].includes(block.type) && event.target.closest('audio,video,a,.si-block-'+block.type))
+        )) {
+            event.preventDefault();
+            pendingUpload = {purpose:block.type === 'gallery' ? 'gallery' : block.type, block:block};
+            filePicker.accept = block.type === 'image' || block.type === 'gallery'
+                ? 'image/jpeg,image/png,image/webp,image/gif'
+                : (block.type === 'audio' ? 'audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac' : (block.type === 'video' ? 'video/mp4,video/webm,video/quicktime' : '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx'));
+            filePicker.multiple = block.type === 'gallery';
+            filePicker.click();
+            return;
+        }
+
+        if (!canEditText) return;
+        let target = null, key = 'text';
+        if (block.type === 'heading') target = blockElement.querySelector('h1,h2,h3,h4');
+        else if (block.type === 'paragraph' || block.type === 'html') { target = blockElement.querySelector('.prose'); key = 'html'; }
+        else if (block.type === 'button') target = blockElement.querySelector('a');
+        else if (block.type === 'quote') target = blockElement.querySelector('blockquote');
+        else if (block.type === 'countdown') { target = blockElement.querySelector('p'); key = 'label'; }
+        else if (block.type === 'file') { target = blockElement.querySelector('a'); key = 'label'; }
+        if (!target || target.isContentEditable) return;
+        event.preventDefault();
+        target.contentEditable = 'true';
+        target.dataset.inlineEditing = '1';
+        target.classList.add('outline','outline-2','outline-amber-400','outline-offset-4');
+        target.focus();
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        range.collapse(false);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    });
+    previewContent.addEventListener('input', function (event) {
+        const target = event.target.closest('[data-inline-editing="1"]');
+        if (!target) return;
+        const blockElement = target.closest('[data-block-id]');
+        const found = blockElement ? findBlock(blockElement.dataset.blockId) : null;
+        if (!found) return;
+        const block = found.block;
+        block.content = block.content || {};
+        if (block.type === 'paragraph' || block.type === 'html') block.content.html = '<p>' + escapeHtml(target.innerText).replace(/\\n/g, '</p><p>') + '</p>';
+        else if (block.type === 'quote') block.content.text = target.innerText.replace(/^“|”$/g, '').trim();
+        else if (block.type === 'file') block.content.label = target.innerText.trim();
+        else if (block.type === 'countdown') block.content.label = target.innerText.trim();
+        else block.content.text = target.innerText;
+    });
+    previewContent.addEventListener('keydown', function (event) {
+        if (event.target.matches('[data-inline-editing="1"]') && event.key === 'Enter' && !['DIV'].includes(event.target.tagName)) {
+            event.preventDefault();
+            document.execCommand('insertLineBreak');
+        }
+    });
+    previewContent.addEventListener('focusout', function (event) {
+        const target = event.target.closest('[data-inline-editing="1"]');
+        if (!target) return;
+        target.contentEditable = 'false';
+        delete target.dataset.inlineEditing;
+        target.classList.remove('outline','outline-2','outline-amber-400','outline-offset-4');
+        const blockElement = target.closest('[data-block-id]');
+        const found = blockElement ? findBlock(blockElement.dataset.blockId) : null;
+        if (found) {
+            const block = found.block;
+            if (block.type === 'paragraph' || block.type === 'html') block.content.html = '<p>' + escapeHtml(target.innerText).replace(/\\n/g, '</p><p>') + '</p>';
+            else if (block.type === 'quote') block.content.text = target.innerText.replace(/^“|”$/g, '').trim();
+            else if (block.type === 'file') block.content.label = target.innerText.trim();
+            else if (block.type === 'countdown') block.content.label = target.innerText.trim();
+            else block.content.text = target.innerText;
+            renderInspector();
+        }
+    });
+
     tree.addEventListener('click', function (event) {
         const selectButton = event.target.closest('[data-select]');
         if (!selectButton) return;
