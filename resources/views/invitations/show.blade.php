@@ -7,6 +7,9 @@
     <meta name="description" content="Undangan pernikahan {{ $invitation->title }}">
     <meta name="theme-color" content="#183b32">
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+    <link rel="stylesheet" href="https://cdn.lineicons.com/4.0/lineicons.css">
     @php
         $design = $invitation->design_settings ?? [];
         $background = is_string($design['background'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $design['background']) ? $design['background'] : '#f5f0e7';
