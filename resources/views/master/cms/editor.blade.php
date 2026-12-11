@@ -123,7 +123,6 @@
                     <details class="cms-setting-group">
                         <summary><span class="cms-setting-icon"><i class="fa-solid fa-envelope-open-text"></i></span><span><b>Sampul Personal</b><small>Judul, salam, dan tombol pembuka</small></span><i class="fa-solid fa-chevron-down cms-setting-chevron"></i></summary>
                         <div class="cms-setting-body"><p class="cms-panel-help">Pengaturan ini dikunci untuk User dan digunakan pada sampul setiap link undangan personal.</p>
-                        <p class="cms-panel-help">Pengaturan ini dikunci untuk User dan digunakan pada sampul setiap link undangan personal.</p>
                     <label class="cms-label">Warna latar sampul<input id="cover-background-color" type="color" class="cms-input" value="{{ data_get($template->schema, 'settings.cover.background_color', '#183b32') }}"></label>
                     <label class="cms-label">Warna teks sampul<input id="cover-text-color" type="color" class="cms-input" value="{{ data_get($template->schema, 'settings.cover.text_color', '#f5f0e7') }}"></label>
                     <label class="cms-label">Judul sampul<input id="cover-title" class="cms-input" maxlength="100" value="{{ data_get($template->schema, 'settings.cover.title', 'The Wedding Of') }}" placeholder="The Wedding Of"></label>
