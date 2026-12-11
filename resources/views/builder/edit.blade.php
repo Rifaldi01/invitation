@@ -465,7 +465,7 @@
         const giftMethods = Array.isArray(content.allowed_methods) ? content.allowed_methods : ['qris','bank'];
         const canText = (!layoutTypes.includes(block.type) && permissions.user_can_edit_text !== false) || (block.type === 'modal' && giftMethods.includes('bank'));
         const canMedia = (mediaTypes.includes(block.type) && permissions.user_can_replace_image !== false) || (block.type === 'modal' && giftMethods.includes('qris'));
-        let html = '<div class="mb-3 rounded-xl bg-[#f5f0e7] p-3"><div class="text-xs font-bold text-emerald-900">' + escapeHtml(labels[block.type] || block.type) + '</div><div class="si-muted mt-1">Pengaturan mengikuti izin yang diberikan Master.</div></div>';
+        let html = '<div class="mb-3 rounded-xl bg-[#f5f0e7] p-3"><div class="text-xs font-bold text-emerald-900">' + escapeHtml(labels[block.type] || block.type) + '</div><div class="si-muted mt-1">Pilih komponen untuk melihat pengaturan yang tersedia.</div></div>';
 
         if (canText) {
             if (block.type === 'google_map') {
