@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Models\CmsMedia;
 use App\Models\InvitationTemplate;
 use App\Models\TemplateRevision;
+use App\Models\WeddingInvitation;
 use App\Services\BlockValidator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -34,7 +36,9 @@ class CmsTemplateController extends Controller
             'schema' => ['version' => 1, 'settings' => [], 'blocks' => $this->starterBlocks()],
         ]);
 
-        return view('master.cms.editor', compact('template'));
+        $mediaUrls = [];
+
+        return view('master.cms.editor', compact('template', 'mediaUrls'));
     }
 
     public function edit(Request $request, InvitationTemplate $template)
@@ -54,7 +58,31 @@ class CmsTemplateController extends Controller
         }
         $template->setAttribute('schema', $schema);
 
-        return view('master.cms.editor', compact('template'));
+        $mediaIds = [];
+        $collectMediaIds = function (array $blocks) use (&$collectMediaIds, &$mediaIds): void {
+            foreach ($blocks as $block) {
+                $content = is_array($block['content'] ?? null) ? $block['content'] : [];
+                if (! empty($content['media_id'])) {
+                    $mediaIds[] = (int) $content['media_id'];
+                }
+                foreach (is_array($content['items'] ?? null) ? $content['items'] : [] as $item) {
+                    if (! empty($item['media_id'])) {
+                        $mediaIds[] = (int) $item['media_id'];
+                    }
+                }
+                $children = is_array($block['children'] ?? null) ? $block['children'] : [];
+                $collectMediaIds($children);
+            }
+        };
+        $collectMediaIds(is_array($schema['blocks'] ?? null) ? $schema['blocks'] : []);
+        $mediaUrls = empty($mediaIds)
+            ? []
+            : CmsMedia::whereIn('id', array_unique($mediaIds))
+                ->get(['id', 'file_path'])
+                ->mapWithKeys(fn (CmsMedia $media) => [$media->id => $media->url])
+                ->all();
+
+        return view('master.cms.editor', compact('template', 'mediaUrls'));
     }
 
     public function store(Request $request, BlockValidator $validator)
@@ -112,7 +140,33 @@ class CmsTemplateController extends Controller
             'created_by' => $template->created_by ?: $request->user()->id,
         ])->save();
 
-        return redirect()->route('master.templates.edit', $template)->with('success', 'Template berhasil disimpan.');
+        // Master owns the cover and page background. Propagate only these
+        // presentation settings to existing invitations while preserving each
+        // invitation's blocks, text, recipient links, and other snapshot data.
+        $masterSettings = is_array($schema['settings'] ?? null) ? $schema['settings'] : [];
+        WeddingInvitation::where('template_id', $template->id)
+            ->chunkById(100, function ($invitations) use ($masterSettings) {
+                foreach ($invitations as $invitation) {
+                    $snapshot = is_array($invitation->template_snapshot) ? $invitation->template_snapshot : [];
+                    $snapshotSchema = is_array($snapshot['schema'] ?? null) ? $snapshot['schema'] : [];
+                    $snapshotSchema['settings'] = is_array($snapshotSchema['settings'] ?? null)
+                        ? $snapshotSchema['settings']
+                        : [];
+
+                    foreach (['cover', 'page_background'] as $settingKey) {
+                        if (array_key_exists($settingKey, $masterSettings)) {
+                            $snapshotSchema['settings'][$settingKey] = $masterSettings[$settingKey];
+                        }
+                    }
+
+                    $snapshot['schema'] = $snapshotSchema;
+                    $invitation->template_snapshot = $snapshot;
+                    $invitation->design_settings = $snapshotSchema['settings'];
+                    $invitation->save();
+                }
+            });
+
+        return redirect()->route('master.templates.edit', $template)->with('success', 'Template berhasil disimpan dan background diterapkan ke undangan yang sudah dibuat.');
     }
 
     public function destroy(Request $request, InvitationTemplate $template)

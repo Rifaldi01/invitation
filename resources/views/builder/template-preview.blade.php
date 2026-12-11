@@ -1,23 +1,24 @@
 <!doctype html>
 <html lang="id">
 <head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Preview {{ $template->name }}</title><script src="https://cdn.tailwindcss.com"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Preview {{ $template->name }} — SATYAINVITE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    @php
+        $settings = $template->schema['settings'] ?? [];
+        $background = is_string($settings['background'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $settings['background']) ? $settings['background'] : '#f5f0e7';
+        $font = in_array($settings['font'] ?? '', ['Georgia','Arial','system-ui'], true) ? $settings['font'] : 'Georgia';
+    @endphp
+    <style>body{background:{{ $background }};font-family:{{ $font }},serif}</style>
 </head>
-<body class="bg-[#faf7f2] text-stone-800">
-<header class="sticky top-0 z-20 flex items-center justify-between border-b bg-white/95 px-5 py-3 backdrop-blur">
-    <div><p class="text-xs uppercase tracking-widest text-rose-600">Preview Template</p><h1 class="font-semibold">{{ $template->name }}</h1></div>
-    <a href="{{ route('builder.create') }}" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Pilih template</a>
+<body class="min-h-screen text-stone-800">
+<header class="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-white/95 px-5 py-3 backdrop-blur">
+    <div><p class="text-xs uppercase tracking-widest text-amber-700">SATYAINVITE · Preview Template</p><h1 class="font-semibold">{{ $template->name }}</h1></div>
+    <a href="{{ route('builder.create') }}" class="rounded-lg bg-emerald-900 px-4 py-2 text-sm font-semibold text-white">Gunakan template</a>
 </header>
-<main class="mx-auto max-w-3xl px-5 py-8">
-    <section class="flex min-h-[65vh] flex-col items-center justify-center rounded-[2rem] bg-gradient-to-b from-rose-100 via-white to-amber-50 p-8 text-center">
-        <p class="text-xs tracking-[.4em] text-rose-700">THE WEDDING OF</p>
-        <h2 class="mt-8 font-serif text-5xl md:text-7xl">Nama Mempelai</h2>
-        <p class="my-3 font-serif text-4xl text-rose-600">&amp;</p>
-        <h2 class="font-serif text-5xl md:text-7xl">Nama Pasangan</h2>
-        <p class="mt-10 text-xs tracking-[.3em]">SAVE THE DATE</p>
-    </section>
-    <div class="py-8 text-center"><span class="rounded-full bg-rose-100 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-rose-800">{{ $template->category }}</span></div>
+<main class="mx-auto max-w-4xl px-5 py-8">
+    <div class="mb-6 text-center"><span class="rounded-full bg-amber-100 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-amber-900">{{ $template->category }}</span></div>
     @php $schema = $template->schema ?? []; @endphp
     @if(!empty($schema['blocks']))
         @foreach($schema['blocks'] as $block)
@@ -26,14 +27,9 @@
             @endif
         @endforeach
     @else
-        @foreach(($schema['sections'] ?? []) as $section)
-            <section class="border-t border-rose-200 py-12 text-center">
-                <p class="text-xs tracking-[.3em] text-rose-600">{{ strtoupper($section['type'] ?? 'SECTION') }}</p>
-                <h2 class="mt-3 font-serif text-4xl">{{ $section['label'] ?? ucfirst($section['type'] ?? 'Section') }}</h2>
-            </section>
-        @endforeach
+        <div class="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center text-stone-500">Template belum memiliki blok.</div>
     @endif
-    <footer class="py-12 text-center text-sm text-stone-500">Preview desain {{ $template->name }}</footer>
+    <footer class="py-10 text-center text-xs tracking-wider text-stone-500">PREVIEW DESAIN · SATYAINVITE</footer>
 </main>
 </body>
 </html>
