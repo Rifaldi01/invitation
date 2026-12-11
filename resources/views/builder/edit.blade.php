@@ -183,6 +183,23 @@
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
     const galleryUploadSession = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('gallery-' + Date.now() + '-' + Math.random().toString(16).slice(2));
 
+ function googleMapEmbedUrl(raw){
+   try {
+     const u = new URL(String(raw || '').trim());
+     const host = u.hostname.toLowerCase();
+     if (!['google.com','www.google.com','maps.google.com'].includes(host) || !u.pathname.startsWith('/maps')) return '';
+     if (u.pathname.startsWith('/maps/embed')) return u.href;
+     let query = '';
+     const data = u.href.match(/!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/);
+     const at = u.href.match(/@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/);
+     if (data) query = data[1] + ',' + data[2];
+     else if (at) query = at[1] + ',' + at[2];
+     else query = u.searchParams.get('ll') || u.searchParams.get('q') || u.searchParams.get('query') || u.searchParams.get('destination') || '';
+     if (!query) { const m = u.pathname.match(/\\/maps\\/(?:place|search)\\/([^/]+)/); if (m) query = decodeURIComponent(m[1]).replace(/\\+/g,' '); }
+     return query ? 'https://www.google.com/maps?q=' + encodeURIComponent(query) + '&output=embed' : '';
+   } catch (e) { return ''; }
+ }
+
     function escapeHtml(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
             return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char];
@@ -599,7 +616,8 @@
             body='<button type="button" class="inline-flex rounded-full bg-emerald-800 px-6 py-3 text-white">'+escapeHtml(c.trigger_text||'Kirim Hadiah')+'</button><div class="mt-3 rounded-2xl border border-amber-200 bg-gradient-to-br from-[#fffdf8] to-[#f5f0e7] p-4 shadow-sm"><strong class="font-serif text-xl text-emerald-950">'+escapeHtml(c.title||'Wedding Gift')+'</strong>'+(c.description?'<p class="mt-1 text-xs text-stone-500">'+escapeHtml(c.description)+'</p>':'')+(methods.includes('qris')?'<div class="mt-4 grid grid-cols-2 gap-3">'+qrisCard(q1,n1)+qrisCard(q2,n2)+'</div>':'')+(methods.includes('bank')?'<div class="mt-4 rounded-xl border border-amber-100 bg-white/80 px-3"><div class="py-2 text-xs font-bold uppercase tracking-widest text-stone-500">No. Rekening</div>'+account(n1,c.account_number_1,c.bank_1)+account(n2,c.account_number_2,c.bank_2)+'</div>':'')+'</div>';
         } else if (type === 'google_map') {
             const mapUrl = typeof c.map_url === 'string' ? c.map_url.trim() : '';
-            body = mapUrl ? '<div class="overflow-hidden rounded-2xl border border-stone-200 bg-stone-50"><iframe src="https://www.google.com/maps?q=' + encodeURIComponent(mapUrl) + '&output=embed" title="Lokasi acara pada Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:300px;border:0"></iframe><a class="block px-3 py-2 text-center text-xs font-semibold text-emerald-800" href="' + escapeHtml(mapUrl) + '" target="_blank" rel="noopener noreferrer">Buka di Google Maps ↗</a></div>' : '<div class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-400">⌖ Link Google Maps belum ditambahkan</div>';
+            const mapEmbed = googleMapEmbedUrl(mapUrl);
+            body = mapEmbed ? '<div class="overflow-hidden rounded-2xl border border-stone-200 bg-stone-50"><iframe src="' + escapeHtml(mapEmbed) + '" title="Preview lokasi Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:300px;border:0"></iframe><a class="block px-3 py-2 text-center text-xs font-semibold text-emerald-800" href="' + escapeHtml(mapUrl) + '" target="_blank" rel="noopener noreferrer">Buka di Google Maps ↗</a></div>' : (mapUrl ? '<div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Link pendek atau format ini belum dapat ditampilkan sebagai preview peta. Masukkan link lengkap Google Maps atau link Embed.</div>' : '<div class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-400">⌖ Link Google Maps belum ditambahkan</div>');
         } else if (type === 'heading') {
             const level = ['h1','h2','h3','h4'].includes(c.level) ? c.level : 'h2';
             body = '<' + level + ' class="inline-flex items-center font-serif ' + (level === 'h1' ? 'text-4xl md:text-5xl' : (level === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl')) + '" style="gap:' + Math.max(0,Math.min(40,Number((c.inline_icon||{}).gap)||8)) + 'px">' + renderInlineText(c,c.text || '') + '</' + level + '>';
