@@ -213,7 +213,7 @@ class InvitationController extends Controller
             'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             'file_type' => $fileType,
             'file_size' => $file->getSize(),
-            'metadata' => ['extension' => strtolower($file->getClientOriginalExtension()), 'invitation_id' => $invitation->id, 'block_id' => $purpose === 'gallery' ? (string) $request->input('block_id') : null],
+            'metadata' => ['extension' => strtolower($file->getClientOriginalExtension()), 'invitation_id' => $invitation->id, 'block_id' => $purpose === 'gallery' ? (string) $request->input('block_id') : null, 'upload_session' => $purpose === 'gallery' ? (string) $request->input('upload_session') : null],
         ]);
 
         return response()->json([
