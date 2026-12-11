@@ -179,7 +179,7 @@
                         $galleryUrl = $renderer->mediaUrl(isset($item['media_id']) ? (int) $item['media_id'] : null) ?: ($item['url'] ?? null);
                     ?>
                     <?php if (is_string($galleryUrl) && trim($galleryUrl) !== ''): ?>
-                        <img src="{{ $galleryUrl }}" alt="{{ $item['alt'] ?? '' }}" loading="lazy" class="h-48 w-full object-cover" style="{{ $imageShapeCss }}">
+                        <img src="{{ $galleryUrl }}" alt="{{ $item['alt'] ?? '' }}" loading="lazy" class="w-full object-cover" style="{{ $imageShapeCss }}">
                     <?php endif; ?>
                 <?php endforeach; ?>
             </div>
