@@ -346,6 +346,8 @@
     const initialGalleryByBlock = {};
     let selectedId = null;
     let pendingUpload = null;
+    let activeUploadPromise = Promise.resolve();
+    let submittingAfterUploads = false;
 
     function escapeHtml(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
@@ -916,7 +918,9 @@
     });
     filePicker.addEventListener('change', function () {
         if (!pendingUpload || !filePicker.files.length) return;
-        uploadFiles(pendingUpload.purpose, filePicker.files, pendingUpload.block);
+        activeUploadPromise = activeUploadPromise.then(function () {
+            return uploadFiles(pendingUpload.purpose, filePicker.files, pendingUpload.block);
+        });
         filePicker.value = '';
         pendingUpload = null;
     });
@@ -927,8 +931,20 @@
             previewContent.style.marginRight = 'auto';
         });
     });
-    form.addEventListener('submit', function () {
-        hidden.value = JSON.stringify(blocks);
+    form.addEventListener('submit', async function (event) {
+        if (submittingAfterUploads) return;
+        event.preventDefault();
+        const submitButtons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+        submitButtons.forEach(function (button) { button.disabled = true; });
+        try {
+            await activeUploadPromise;
+            hidden.value = JSON.stringify(blocks);
+            submittingAfterUploads = true;
+            form.submit();
+        } catch (error) {
+            notify(error.message || 'Upload media belum selesai. Silakan coba kembali.', true);
+            submitButtons.forEach(function (button) { button.disabled = false; });
+        }
     });
 
     captureInitialMedia();
