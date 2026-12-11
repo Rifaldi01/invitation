@@ -186,7 +186,11 @@ class InvitationController extends Controller
             $targetContent = is_array($target['content'] ?? null) ? $target['content'] : [];
             $maxImages = max(1, min(30, (int) ($targetContent['max_images'] ?? 5)));
             $currentImages = is_array($targetContent['items'] ?? null) ? count($targetContent['items']) : 0;
-            abort_if($currentImages >= $maxImages, 422, 'Batas maksimal '.$maxImages.' foto untuk galeri ini sudah tercapai.');
+            $pendingImages = \App\Models\CmsMedia::where('uploaded_by', $request->user()->id)
+                ->whereJsonContains('metadata->invitation_id', $invitation->id)
+                ->whereJsonContains('metadata->block_id', $targetId)
+                ->count();
+            abort_if(($currentImages + $pendingImages) >= $maxImages, 422, 'Batas maksimal '.$maxImages.' foto untuk galeri ini sudah tercapai.');
         }
 
         $rules = match ($purpose) {
@@ -209,7 +213,7 @@ class InvitationController extends Controller
             'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             'file_type' => $fileType,
             'file_size' => $file->getSize(),
-            'metadata' => ['extension' => strtolower($file->getClientOriginalExtension()), 'invitation_id' => $invitation->id],
+            'metadata' => ['extension' => strtolower($file->getClientOriginalExtension()), 'invitation_id' => $invitation->id, 'block_id' => $purpose === 'gallery' ? (string) $request->input('block_id') : null],
         ]);
 
         return response()->json([
