@@ -427,7 +427,7 @@ class InvitationController extends Controller
                                 $host = strtolower((string) ($parts['host'] ?? ''));
                                 $path = (string) ($parts['path'] ?? '');
                                 $validGoogleHost = in_array($host, ['google.com', 'www.google.com', 'maps.google.com'], true)
-                                    && str_starts_with($path, '/maps');
+                                    && ($path === '/' || str_starts_with($path, '/maps'));
                                 $validShortHost = in_array($host, ['maps.app.goo.gl', 'goo.gl'], true);
                                 if (! filter_var($mapUrl, FILTER_VALIDATE_URL) || (! $validGoogleHost && ! $validShortHost)) {
                                     throw ValidationException::withMessages(['blocks_json' => 'Masukkan tautan Google Maps yang valid.']);
