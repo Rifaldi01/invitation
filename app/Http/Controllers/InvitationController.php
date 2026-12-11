@@ -275,7 +275,7 @@ class InvitationController extends Controller
     }
 
     /**
-     * Refresh only the background permission from the latest Master template.
+     * Refresh layout-edit permissions from the latest Master template.
      * Invitation content, styles, block order and structure remain snapshot-based.
      */
     private function syncBackgroundPermissionsFromMaster(WeddingInvitation $invitation, array $blocks): array
@@ -293,7 +293,11 @@ class InvitationController extends Controller
                 $id = (string) ($item['id'] ?? '');
                 if ($id !== '' && in_array($item['type'] ?? '', ['section', 'card'], true)) {
                     $permissions = is_array($item['permissions'] ?? null) ? $item['permissions'] : [];
-                    $permissionById[$id] = ($permissions['user_can_change_background'] ?? false) === true;
+                    $permissionById[$id] = [
+                        'user_can_change_background' => ($permissions['user_can_change_background'] ?? false) === true,
+                        'user_can_change_radius' => ($permissions['user_can_change_radius'] ?? false) === true,
+                        'user_can_change_spacing' => ($permissions['user_can_change_spacing'] ?? false) === true,
+                    ];
                 }
                 $children = is_array($item['children'] ?? null) ? $item['children'] : [];
                 $indexPermissions($children);
@@ -307,7 +311,9 @@ class InvitationController extends Controller
                 $id = (string) ($item['id'] ?? '');
                 if (array_key_exists($id, $permissionById) && in_array($item['type'] ?? '', ['section', 'card'], true)) {
                     $item['permissions'] = is_array($item['permissions'] ?? null) ? $item['permissions'] : [];
-                    $item['permissions']['user_can_change_background'] = $permissionById[$id];
+                    foreach ($permissionById[$id] as $permissionKey => $allowed) {
+                        $item['permissions'][$permissionKey] = $allowed;
+                    }
                 }
                 $children = is_array($item['children'] ?? null) ? $item['children'] : [];
                 $item['children'] = $applyPermissions($children);
@@ -581,7 +587,8 @@ class InvitationController extends Controller
                 $style['align'] = $submittedStyle['align'];
             }
 
-            if (($permissions['user_can_change_background'] ?? false) === true && in_array(($block['type'] ?? ''), ['section', 'card'], true)) {
+            $isLayoutCard = in_array(($block['type'] ?? ''), ['section', 'card'], true);
+            if (($permissions['user_can_change_background'] ?? false) === true && $isLayoutCard) {
                 foreach (['backgroundColor' => '/^#[0-9a-fA-F]{6}$/', 'backgroundPosition' => '/^(center|top|bottom|left|right|center top|center bottom)$/', 'backgroundSize' => '/^(cover|contain|auto)$/', 'backgroundRepeat' => '/^(no-repeat|repeat|repeat-x|repeat-y)$/'] as $key => $pattern) {
                     $value = $submittedStyle[$key] ?? null;
                     if (is_string($value) && preg_match($pattern, $value)) $style[$key] = $value;
@@ -590,6 +597,16 @@ class InvitationController extends Controller
                     $backgroundMediaId = is_numeric($submittedStyle['background_image_media_id']) ? (int) $submittedStyle['background_image_media_id'] : null;
                     if ($backgroundMediaId && ! $this->userCanUseMedia($backgroundMediaId, $userId)) throw ValidationException::withMessages(['blocks_json' => 'Gambar background tidak ditemukan atau bukan milik akun Anda.']);
                     $style['background_image_media_id'] = $backgroundMediaId;
+                }
+            }
+            if (($permissions['user_can_change_radius'] ?? false) === true && $isLayoutCard) {
+                $radius = $submittedStyle['borderRadius'] ?? null;
+                if (is_string($radius) && preg_match('/^(0|8|16|24|9999)px$/', $radius)) $style['borderRadius'] = $radius;
+            }
+            if (($permissions['user_can_change_spacing'] ?? false) === true && $isLayoutCard) {
+                foreach (['padding' => '/^(0|8|16|24|32|40)px$/', 'gap' => '/^(0|8|12|16|24|32)px$/'] as $key => $pattern) {
+                    $value = $submittedStyle[$key] ?? null;
+                    if (is_string($value) && preg_match($pattern, $value)) $style[$key] = $value;
                 }
             }
 
