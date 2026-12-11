@@ -175,7 +175,32 @@
  $('#delete-block').onclick=()=>{if(!confirm('Hapus blok ini?'))return;snapshot();f.list.splice(f.list.indexOf(b),1);selected=null;draw();drawInspector();};
  }
  $$('.block-add').forEach(btn=>btn.addEventListener('click',()=>{snapshot();const b=make(btn.dataset.type);schema.blocks.push(b);selected=b.id;draw();drawInspector();}));
- $('#block-search').addEventListener('input',e=>$$('.block-add').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase())));
+ $('.cms-library-tab').forEach(tab=>tab.addEventListener('click',()=>{
+   $('.cms-library-tab').forEach(x=>x.classList.toggle('active',x===tab));
+   $('[data-library-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.libraryPanel!==tab.dataset.libraryTab));
+   $('#block-search').value='';$('.block-add,.cms-preset-card').forEach(x=>x.hidden=false);
+ }));
+ $('.cms-preset-card').forEach(button=>button.addEventListener('click',()=>{
+   const type=button.dataset.preset;
+   const presets={
+     hero:[['heading',{text:'The Wedding Of',level:'h1'}],['paragraph',{html:'<p>Dengan penuh sukacita, kami mengundang Anda.</p>'}],['button',{text:'Lihat Detail Acara',url:'#acara'}]],
+     story:[['heading',{text:'Our Love Story',level:'h2'}],['paragraph',{html:'<p>Ceritakan perjalanan kisah cinta kedua mempelai di sini.</p>'}]],
+     event:[['heading',{text:'Save The Date',level:'h2'}],['countdown',{label:'Menuju hari bahagia',date:''}],['paragraph',{html:'<p>Tanggal, waktu, dan lokasi acara.</p>'}]],
+     gallery:[['heading',{text:'Our Moments',level:'h2'}],['gallery',{items:[]}]],
+     gift:[['heading',{text:'Wedding Gift',level:'h2'}],['modal',{trigger_text:'Kirim Hadiah',title:'Wedding Gift',description:'Doa restu Anda adalah hadiah terindah bagi kami.',allowed_methods:['qris','bank'],gift_person_1_name:'Mempelai Wanita',gift_person_2_name:'Mempelai Pria'}]],
+     closing:[['heading',{text:'Terima Kasih',level:'h2'}],['paragraph',{html:'<p>Merupakan kebahagiaan bagi kami apabila Anda berkenan hadir dan memberikan doa restu.</p>'}]]
+   };
+   if(!presets[type])return;
+   snapshot();const section=make('section');section.content.label=button.querySelector('b')?.textContent||'Section';
+   section.children=presets[type].map(([blockType,content])=>{const child=make(blockType);child.content={...child.content,...content};return child;});
+   schema.blocks.push(section);selected=section.id;draw();drawInspector();
+ }));
+ $('#block-search').addEventListener('input',e=>{
+   const query=e.target.value.toLowerCase().trim();
+   $('.block-add').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(query));
+   $('.cms-preset-card').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(query));
+   $('[data-library-category]').forEach(group=>group.hidden=!group.querySelector('.block-add:not([hidden])'));
+ });
  $('#undo').onclick=()=>{if(!history.length)return;future.push(JSON.stringify(schema));schema=JSON.parse(history.pop());selected=null;draw();drawInspector();};
  $('#redo').onclick=()=>{if(!future.length)return;history.push(JSON.stringify(schema));schema=JSON.parse(future.pop());selected=null;draw();drawInspector();};
  $$('.device').forEach(btn=>btn.addEventListener('click',()=>{$$('.device').forEach(x=>x.classList.remove('active'));btn.classList.add('active');$('#canvas-wrap').style.maxWidth=btn.dataset.width;}));
