@@ -57,8 +57,57 @@
 
             @break
         @case('modal')
-            @php($giftMethods = is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris', 'bank'])
-            <div><button type="button" class="inline-flex items-center rounded-full bg-emerald-900 px-6 py-3 font-semibold text-white" style="gap:{{ $inlineIconGap }}px" onclick="this.nextElementSibling.showModal()">{!! $renderInlineIcon(e($content['trigger_text'] ?? 'Kirim Hadiah')) !!}</button><dialog class="w-[min(92vw,520px)] rounded-2xl p-0 shadow-2xl backdrop:bg-stone-950/60"><div class="relative p-6 text-center"><button type="button" class="absolute right-4 top-3 text-2xl text-stone-500" onclick="this.closest('dialog').close()" aria-label="Tutup">×</button><h3 class="pr-6 font-serif text-2xl">{{ $content['title'] ?? 'Wedding Gift' }}</h3>@if(!empty($content['description']))<p class="mt-2 text-sm text-stone-600">{{ $content['description'] }}</p>@endif @if(in_array('qris', $giftMethods, true) && $mediaUrl)<div class="mt-4"><p class="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-500">QRIS</p><img src="{{ $mediaUrl }}" alt="QRIS untuk hadiah" class="mx-auto max-h-72 w-auto rounded-xl object-contain"></div>@endif @if(in_array('bank', $giftMethods, true) && !empty($content['bank_name']) && !empty($content['account_number']) && !empty($content['account_holder']))<div class="mt-4 rounded-xl bg-stone-50 p-4 text-left"><p class="text-xs uppercase tracking-wider text-stone-500">{{ $content['bank_name'] ?? 'Rekening' }}</p><p class="mt-1 text-xl font-bold tracking-wider">{{ $content['account_number'] ?? '' }}</p><p class="mt-1 text-sm text-stone-600">a.n. {{ $content['account_holder'] ?? '' }}</p></div>@endif</div></dialog></div>
+            @php
+                $giftMethods = is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris', 'bank'];
+                $giftPersonOne = trim((string) ($content['gift_person_1_name'] ?? 'Mempelai Wanita')) ?: 'Mempelai Wanita';
+                $giftPersonTwo = trim((string) ($content['gift_person_2_name'] ?? 'Mempelai Pria')) ?: 'Mempelai Pria';
+                $giftQrisOne = $renderer->mediaUrl(isset($content['qris_media_id_1']) ? (int) $content['qris_media_id_1'] : null);
+                $giftQrisTwo = $renderer->mediaUrl(isset($content['qris_media_id_2']) ? (int) $content['qris_media_id_2'] : null);
+            @endphp
+            <div class="text-center">
+                <button type="button" class="inline-flex items-center rounded-full bg-gradient-to-r from-emerald-950 to-emerald-800 px-7 py-3 font-semibold text-white shadow-lg shadow-emerald-950/15 transition hover:-translate-y-0.5" style="gap:{{ $inlineIconGap }}px" onclick="this.nextElementSibling.showModal()">{!! $renderInlineIcon(e($content['trigger_text'] ?? 'Kirim Hadiah')) !!}</button>
+                <dialog class="w-[min(94vw,620px)] max-h-[88vh] overflow-y-auto rounded-3xl border border-amber-200/80 bg-[#fffdf8] p-0 text-left shadow-2xl backdrop:bg-stone-950/65">
+                    <div class="relative overflow-hidden p-5 sm:p-7">
+                        <div class="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-900 via-amber-400 to-emerald-900"></div>
+                        <button type="button" class="absolute right-4 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white text-xl text-stone-500 shadow-sm transition hover:bg-stone-100" onclick="this.closest('dialog').close()" aria-label="Tutup">×</button>
+                        <div class="mb-5 text-center">
+                            <span class="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-full bg-amber-50 text-amber-700">♡</span>
+                            <h3 class="pr-7 font-serif text-2xl text-emerald-950 sm:text-3xl">{{ $content['title'] ?? 'Wedding Gift' }}</h3>
+                            @if(!empty($content['description']))<p class="mx-auto mt-2 max-w-md text-sm leading-6 text-stone-600">{{ $content['description'] }}</p>@endif
+                        </div>
+                        @if(in_array('qris', $giftMethods, true))
+                            <section class="mb-5">
+                                <div class="mb-3 flex items-center gap-3"><span class="h-px flex-1 bg-amber-200"></span><h4 class="text-xs font-bold uppercase tracking-[.2em] text-emerald-900">Scan QRIS</h4><span class="h-px flex-1 bg-amber-200"></span></div>
+                                <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                                    @foreach([['name'=>$giftPersonOne,'url'=>$giftQrisOne],['name'=>$giftPersonTwo,'url'=>$giftQrisTwo]] as $giftQris)
+                                        <div class="rounded-2xl border border-amber-200/80 bg-white p-3 text-center shadow-[0_8px_24px_rgba(24,59,50,.06)]">
+                                            @if($giftQris['url'])
+                                                <img src="{{ $giftQris['url'] }}" alt="QRIS {{ $giftQris['name'] }}" class="mx-auto aspect-square w-full max-w-52 rounded-xl bg-white object-contain p-1">
+                                            @else
+                                                <div class="mx-auto grid aspect-square w-full max-w-52 place-items-center rounded-xl bg-stone-50 text-xs text-stone-400">QRIS belum tersedia</div>
+                                            @endif
+                                            <p class="mt-3 text-sm font-semibold text-emerald-950">{{ $giftQris['name'] }}</p>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </section>
+                        @endif
+                        @if(in_array('bank', $giftMethods, true))
+                            <section class="rounded-2xl border border-amber-200/80 bg-white p-4 shadow-[0_8px_24px_rgba(24,59,50,.05)]">
+                                <div class="mb-2 flex items-center gap-2"><span class="text-amber-600">✦</span><h4 class="text-xs font-bold uppercase tracking-[.18em] text-emerald-900">No. Rekening</h4></div>
+                                @foreach([['name'=>$giftPersonOne,'number'=>$content['account_number_1'] ?? '', 'bank'=>$content['bank_1'] ?? ''],['name'=>$giftPersonTwo,'number'=>$content['account_number_2'] ?? '', 'bank'=>$content['bank_2'] ?? '']] as $giftAccount)
+                                    @if(trim((string) $giftAccount['number']) !== '')
+                                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-stone-100 py-3 last:border-0">
+                                            <span class="text-sm font-semibold text-emerald-950">{{ $giftAccount['name'] }}</span>
+                                            <span class="text-right text-sm text-stone-700">{{ $giftAccount['number'] }} - {{ $giftAccount['bank'] ?: 'Bank' }}</span>
+                                        </div>
+                                    @endif
+                                @endforeach
+                            </section>
+                        @endif
+                    </div>
+                </dialog>
+            </div>
 
             @break
         @case('icon')
