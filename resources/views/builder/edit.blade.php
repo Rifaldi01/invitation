@@ -918,8 +918,11 @@
     });
     filePicker.addEventListener('change', function () {
         if (!pendingUpload || !filePicker.files.length) return;
+        const uploadPurpose = pendingUpload.purpose;
+        const uploadBlock = pendingUpload.block;
+        const selectedFiles = Array.from(filePicker.files);
         activeUploadPromise = activeUploadPromise.then(function () {
-            return uploadFiles(pendingUpload.purpose, filePicker.files, pendingUpload.block);
+            return uploadFiles(uploadPurpose, selectedFiles, uploadBlock);
         });
         filePicker.value = '';
         pendingUpload = null;
