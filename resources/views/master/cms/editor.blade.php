@@ -48,22 +48,62 @@
                 <button type="button" class="cms-panel-tab" data-cms-tab="outline">☷ Navigator</button>
             </div>
             <section class="cms-tab-panel" data-cms-panel="blocks">
-                <div class="cms-panel-heading"><div><span>LIBRARY</span><h2>Tambah elemen</h2></div><span class="cms-panel-count">13+</span></div>
-                <input id="block-search" class="cms-search" placeholder="Cari blok atau komponen...">
-                <div class="cms-library-group">
-                    <div class="cms-group-title">LAYOUT & STRUCTURE</div>
-                    <div class="cms-block-grid">
-                        @foreach([['section','▤','Section'],['container','▣','Container'],['row','▥','Row / Grid'],['column','▯','Column'],['card','▢','Card'],['columns','▦','Columns']] as $b)
-                            <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
-                        @endforeach
+                <div class="cms-panel-heading"><div><span>COMPONENT LIBRARY</span><h2>Elemen & Blocks</h2></div><span class="cms-panel-count">20+</span></div>
+                <div class="cms-library-tabs" role="tablist" aria-label="Library">
+                    <button type="button" class="cms-library-tab active" data-library-tab="elements">Elements</button>
+                    <button type="button" class="cms-library-tab" data-library-tab="blocks">Blocks</button>
+                </div>
+                <input id="block-search" class="cms-search" placeholder="Cari elemen atau block...">
+                <div data-library-panel="elements">
+                    <div class="cms-library-group" data-library-category="layout">
+                        <div class="cms-group-title">LAYOUT</div>
+                        <div class="cms-block-grid">
+                            @foreach([['section','▤','Section'],['container','▣','Container'],['row','▥','Flex Container'],['columns','▦','Grid Container'],['column','▯','Column'],['card','▢','Card / Wrapper']] as $b)
+                                <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="cms-library-group" data-library-category="basic">
+                        <div class="cms-group-title">BASIC ELEMENTS</div>
+                        <div class="cms-block-grid">
+                            @foreach([['heading','T','Heading'],['paragraph','¶','Rich Text'],['button','▰','Button'],['icon','✦','Icon'],['divider','―','Divider'],['spacer','↕','Spacer'],['quote','❞','Quote'],['countdown','◷','Countdown'],['html','⌘','Custom HTML']] as $b)
+                                <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="cms-library-group" data-library-category="wrapper">
+                        <div class="cms-group-title">WRAPPER</div>
+                        <div class="cms-block-grid">
+                            @foreach([['container','▣','Content Wrapper'],['card','▢','Styled Card'],['column','▯','Vertical Stack']] as $b)
+                                <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="cms-library-group" data-library-category="loop">
+                        <div class="cms-group-title">MEDIA & LOOP</div>
+                        <div class="cms-block-grid">
+                            @foreach([['image','▧','Image'],['gallery','▦','Gallery / Image Loop'],['video','▷','Video'],['audio','♫','Audio / Music'],['file','↧','File / Download']] as $b)
+                                <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="cms-library-group" data-library-category="banking">
+                        <div class="cms-group-title">BANKING & WEDDING GIFT</div>
+                        <div class="cms-block-grid">
+                            <button type="button" data-type="modal" class="block-add"><span>♧</span>Wedding Gift / QRIS & Rekening</button>
+                        </div>
                     </div>
                 </div>
-                <div class="cms-library-group">
-                    <div class="cms-group-title">CONTENT & MEDIA</div>
-                    <div class="cms-block-grid">
-                        @foreach([['modal','▣','Wedding Gift / Amplop Digital'],['heading','T','Heading'],['paragraph','¶','Rich Text'],['image','▧','Image'],['gallery','▦','Gallery'],['audio','♫','Audio / Music'],['video','▷','Video'],['button','▰','Button'],['quote','❞','Quote'],['divider','―','Divider'],['spacer','↕','Spacer'],['countdown','◷','Countdown'],['file','↧','File'],['html','⌘','Custom HTML']] as $b)
-                            <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
-                        @endforeach
+                <div data-library-panel="blocks" class="hidden">
+                    <div class="cms-group-title">READY-TO-USE SECTIONS</div>
+                    <p class="cms-panel-help">Tambahkan susunan elemen siap pakai, lalu ubah seluruh kontennya melalui Inspector. Struktur tetap dapat Anda sesuaikan.</p>
+                    <div class="cms-preset-grid">
+                        <button type="button" class="cms-preset-card" data-preset="hero"><span>✦</span><b>Hero / Sampul Isi</b><small>Heading, deskripsi, dan tombol</small></button>
+                        <button type="button" class="cms-preset-card" data-preset="story"><span>♡</span><b>Love Story</b><small>Judul dan cerita pasangan</small></button>
+                        <button type="button" class="cms-preset-card" data-preset="event"><span>◷</span><b>Detail Acara</b><small>Waktu, lokasi, dan countdown</small></button>
+                        <button type="button" class="cms-preset-card" data-preset="gallery"><span>▧</span><b>Photo Gallery</b><small>Galeri foto berulang</small></button>
+                        <button type="button" class="cms-preset-card" data-preset="gift"><span>♧</span><b>Wedding Gift</b><small>QRIS dan rekening bank</small></button>
+                        <button type="button" class="cms-preset-card" data-preset="closing"><span>✧</span><b>Closing</b><small>Ucapan terima kasih</small></button>
                     </div>
                 </div>
                 <a href="{{ route('master.media.index') }}" class="cms-media-link">▧ <span><strong>Media Library</strong><small>Kelola foto, musik, video dan file</small></span> ↗</a>
