@@ -427,7 +427,7 @@ class InvitationController extends Controller
                                 $parts = parse_url($mapUrl);
                                 $host = strtolower((string) ($parts['host'] ?? ''));
                                 $path = (string) ($parts['path'] ?? '');
-                                $validGoogleHost = in_array($host, ['google.com', 'www.google.com', 'maps.google.com'], true)
+                                $validGoogleHost = in_array($host, ['google.com', 'www.google.com', 'maps.google.com', 'google.co.id', 'www.google.co.id', 'maps.google.co.id'], true)
                                     && ($path === '/' || str_starts_with($path, '/maps'));
                                 $validShortHost = in_array($host, ['maps.app.goo.gl', 'goo.gl'], true);
                                 if (! filter_var($mapUrl, FILTER_VALIDATE_URL) || (! $validGoogleHost && ! $validShortHost)) {
