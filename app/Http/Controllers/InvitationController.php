@@ -243,7 +243,7 @@ class InvitationController extends Controller
 
             $permissions = is_array($block['permissions'] ?? null) ? $block['permissions'] : [];
             $type = $block['type'] ?? '';
-            $content = is_array($block['content'] ?? null) ? $block['content'] : '';
+            $content = is_array($block['content'] ?? null) ? $block['content'] : [];
 
             if (in_array($purpose, ['gift_qris_1', 'gift_qris_2'], true)) {
                 $giftMethods = is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris', 'bank'];
