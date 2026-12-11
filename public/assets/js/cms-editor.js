@@ -29,6 +29,22 @@
  const labels={section:'Section',container:'Container',row:'Row / Grid',column:'Column',card:'Card',columns:'Columns',modal:'Wedding Gift / Amplop Digital',icon:'Icon',heading:'Heading',paragraph:'Rich Text',image:'Image',gallery:'Gallery',audio:'Audio',video:'Video',file:'File',button:'Button',quote:'Quote',divider:'Divider',spacer:'Spacer',countdown:'Countdown',html:'Custom HTML',google_map:'Google Maps'};
  const iconOptions=[['fa-solid fa-heart','Heart'],['fa-solid fa-calendar-days','Calendar'],['fa-solid fa-location-dot','Location'],['fa-solid fa-clock','Clock'],['fa-solid fa-ring','Ring'],['fa-solid fa-champagne-glasses','Celebration'],['fa-solid fa-envelope','Envelope'],['fa-solid fa-camera','Camera'],['fa-solid fa-images','Gallery'],['fa-solid fa-music','Music'],['fa-solid fa-play','Play'],['fa-solid fa-phone','Phone'],['fa-solid fa-envelope-open','Open envelope'],['fa-solid fa-gift','Gift'],['fa-solid fa-star','Star'],['fa-solid fa-heart-circle-check','Favorite'],['fa-solid fa-user','User'],['fa-solid fa-users','Guests'],['fa-solid fa-house','Home'],['fa-solid fa-map','Map'],['fa-solid fa-map-pin','Map pin'],['fa-solid fa-car','Car'],['fa-solid fa-plane','Plane'],['fa-solid fa-church','Church'],['fa-solid fa-mug-hot','Coffee'],['fa-solid fa-utensils','Dining'],['fa-solid fa-cake-candles','Cake'],['fa-solid fa-bell','Bell'],['fa-solid fa-check','Check'],['fa-solid fa-arrow-right','Arrow'],['fa-solid fa-chevron-down','Chevron'],['fa-brands fa-instagram','Instagram'],['fa-brands fa-whatsapp','WhatsApp'],['fa-brands fa-facebook','Facebook'],['fa-brands fa-tiktok','TikTok']];
  const defaults={section:{label:'New Section'},container:{label:'Container'},row:{columns:2},column:{label:'Column'},card:{label:'Card'},columns:{columns:2},icon:{icon_library:'fontawesome',icon_class:'fa-solid fa-heart',aria_label:'Heart',size:48},modal:{trigger_text:'Kirim Hadiah',title:'Wedding Gift',description:'Doa restu Anda adalah hadiah terindah bagi kami.',bank_name:'',account_holder:'',gift_person_1_name:'Mempelai Wanita',gift_person_2_name:'Mempelai Pria',allowed_methods:['qris','bank'],media_id:null},heading:{text:'The Wedding Of',level:'h2'},paragraph:{html:'<p>Tulis deskripsi undangan di sini.</p>'},image:{media_id:null,alt:'Foto pasangan'},gallery:{items:[],max_images:5},audio:{media_id:null},video:{media_id:null},file:{media_id:null,label:'Unduh file'},button:{text:'Buka undangan',url:'#'},quote:{text:'Kalimat kutipan',author:''},divider:{},spacer:{height:40},countdown:{label:'Menuju hari bahagia',date:''},html:{html:'<p>Konten HTML</p>'},google_map:{map_url:''}};
+ function googleMapEmbedUrl(raw){
+   try {
+     const u = new URL(String(raw || '').trim());
+     const host = u.hostname.toLowerCase();
+     if (!['google.com','www.google.com','maps.google.com'].includes(host) || !u.pathname.startsWith('/maps')) return '';
+     if (u.pathname.startsWith('/maps/embed')) return u.href;
+     let query = '';
+     const data = u.href.match(/!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/);
+     const at = u.href.match(/@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/);
+     if (data) query = data[1] + ',' + data[2];
+     else if (at) query = at[1] + ',' + at[2];
+     else query = u.searchParams.get('ll') || u.searchParams.get('q') || u.searchParams.get('query') || u.searchParams.get('destination') || '';
+     if (!query) { const m = u.pathname.match(/\\/maps\\/(?:place|search)\\/([^/]+)/); if (m) query = decodeURIComponent(m[1]).replace(/\\+/g,' '); }
+     return query ? 'https://www.google.com/maps?q=' + encodeURIComponent(query) + '&output=embed' : '';
+   } catch (e) { return ''; }
+ }
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const uid=()=>crypto.randomUUID?crypto.randomUUID():'b-'+Date.now()+'-'+Math.random().toString(16).slice(2);
  const snapshot=()=>{history.push(JSON.stringify(schema));if(history.length>50)history.shift();future=[];};
@@ -47,7 +63,7 @@
  else if(b.type==='audio')body=c.media_id&&mediaUrls[c.media_id]?'<audio controls src="'+esc(mediaUrls[c.media_id])+'"></audio>':'<div class="text-xs text-slate-400">♫ Audio / Music</div>';
  else if(b.type==='video')body=c.media_id&&mediaUrls[c.media_id]?'<video controls src="'+esc(mediaUrls[c.media_id])+'" style="max-width:100%;max-height:180px"></video>':'<div class="text-xs text-slate-400">▷ Video</div>';
  else if(b.type==='file')body='<div class="text-xs text-slate-500">↧ '+esc(c.label||'File')+'</div>';
- else if(b.type==='google_map'){body=c.map_url?'<div class="overflow-hidden rounded-xl border border-stone-200 bg-stone-50"><div class="p-3 text-xs text-emerald-900">⌖ Google Maps · '+esc(c.map_url)+'</div><div class="grid h-36 place-items-center text-sm text-stone-400">Peta akan tampil pada undangan</div></div>':'<div class="rounded-lg border border-dashed p-6 text-center text-sm text-stone-400">⌖ Tempel link Google Maps</div>';}
+ else if(b.type==='google_map'){const mapEmbed=googleMapEmbedUrl(c.map_url);body=mapEmbed?'<div class="overflow-hidden rounded-xl border border-stone-200 bg-stone-50"><iframe src="'+esc(mapEmbed)+'" title="Preview Google Maps" loading="lazy" style="width:100%;height:190px;border:0"></iframe><div class="p-2 text-center text-xs text-emerald-900">⌖ Preview lokasi Google Maps</div></div>':(c.map_url?'<div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">Link belum dapat dibuat menjadi preview peta. Gunakan link Google Maps lengkap atau link Embed dari Google Maps.</div>':'<div class="rounded-lg border border-dashed p-6 text-center text-sm text-stone-400">⌖ Tempel link Google Maps</div>';}
  else if(b.type==='button'){const x=inlineIconMarkup(c);body='<span class="inline-flex items-center rounded-full bg-emerald-800 px-5 py-2 text-white" style="gap:'+x.gap+'px">'+(x.enabled&&x.position==='left'?x.html:'')+esc(c.text||'Button')+(x.enabled&&x.position==='right'?x.html:'')+'</span>';}
  else if(b.type==='divider')body='<hr>';
  else if(b.type==='spacer')body='<div style="height:'+Math.min(200,Number(c.height)||40)+'px"></div>';
