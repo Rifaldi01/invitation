@@ -596,7 +596,9 @@
         } else if (type === 'paragraph' || type === 'html') {
             body = '<div class="prose mx-auto max-w-none leading-8">' + sanitizeHtml(c.html || '') + '</div>';
         } else if (type === 'image') {
-            body = url ? '<figure><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(c.alt || '') + '" class="mx-auto max-h-[650px] object-cover" style="border-radius:' + escapeHtml(style.borderRadius || '16px') + '">' + (c.caption ? '<figcaption class="mt-2 text-sm text-stone-500">' + escapeHtml(c.caption) + '</figcaption>' : '') + '</figure>' : '<div class="rounded-xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-400">Gambar belum ditambahkan</div>';
+            const shape = style.imageShape || 'rounded';
+            const shapeCss = shape === 'circle' ? 'width:260px;height:260px;aspect-ratio:1;border-radius:50%;' : (shape === 'square' ? 'aspect-ratio:1;border-radius:0;' : (shape === 'extra-rounded' ? 'border-radius:24px;' : 'border-radius:12px;'));
+            body = url ? '<figure><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(c.alt || '') + '" class="mx-auto max-h-[650px] object-cover" style="display:block;max-width:100%;object-fit:cover;' + shapeCss + '">' + (c.caption ? '<figcaption class="mt-2 text-sm text-stone-500">' + escapeHtml(c.caption) + '</figcaption>' : '') + '</figure>' : '<div class="rounded-xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-400">Gambar belum ditambahkan</div>';
         } else if (type === 'audio') {
             body = url ? '<audio controls preload="none" class="mx-auto w-full max-w-md" ' + (c.loop ? 'loop' : '') + '><source src="' + escapeHtml(url) + '"></audio>' : '<div class="rounded-xl border border-dashed border-stone-300 p-5 text-center text-sm text-stone-400">Musik belum ditambahkan</div>';
         } else if (type === 'video') {
@@ -605,9 +607,11 @@
             body = url ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-full bg-emerald-800 px-6 py-3 text-white" style="gap:' + Math.max(0,Math.min(40,Number((c.inline_icon||{}).gap)||8)) + 'px">' + renderInlineText(c,c.label || 'Unduh file') + '</a>' : '<div class="text-sm text-stone-400">Dokumen belum diunggah</div>';
         } else if (type === 'gallery') {
             const items = Array.isArray(c.items) ? c.items : [];
+            const galleryShape = (block.style || {}).imageShape || 'rounded';
+            const galleryShapeCss = galleryShape === 'circle' ? 'border-radius:50%;aspect-ratio:1;' : (galleryShape === 'square' ? 'border-radius:0;aspect-ratio:1;' : (galleryShape === 'extra-rounded' ? 'border-radius:24px;' : 'border-radius:12px;'));
             const images = items.map(function (item, i) {
                 const src = (item.media_id && mediaById[item.media_id]) || ((initialGalleryByBlock[block.id] || [])[i]) || '';
-                return src ? '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(item.alt || '') + '" class="h-48 w-full rounded-xl object-cover">' : '';
+                return src ? '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(item.alt || '') + '" class="h-48 w-full object-cover" style="' + galleryShapeCss + '">' : '';
             }).join('');
             body = '<div class="mx-auto grid max-w-2xl grid-cols-2 gap-3">' + images + '</div>';
         } else if (type === 'button') {
