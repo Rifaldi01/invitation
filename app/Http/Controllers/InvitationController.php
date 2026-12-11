@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 class InvitationController extends Controller
@@ -432,6 +433,18 @@ class InvitationController extends Controller
                                 if (! filter_var($mapUrl, FILTER_VALIDATE_URL) || (! $validGoogleHost && ! $validShortHost)) {
                                     throw ValidationException::withMessages(['blocks_json' => 'Masukkan tautan Google Maps yang valid.']);
                                 }
+
+                                // Resolve Google Maps short links on the server so users only need to paste
+                                // the normal maps.app.goo.gl link. The public iframe receives the final URL.
+                                if ($validShortHost) {
+                                    $resolvedMapUrl = $this->resolveGoogleMapsShortLink($mapUrl);
+                                    if (! $resolvedMapUrl) {
+                                        throw ValidationException::withMessages([
+                                            'blocks_json' => 'Link Google Maps tidak dapat dibaca. Pastikan link dapat dibuka publik, lalu coba simpan kembali.',
+                                        ]);
+                                    }
+                                    $mapUrl = $resolvedMapUrl;
+                                }
                             }
                             $content[$key] = Str::limit($mapUrl, 2000, '');
                         } else {
@@ -730,4 +743,66 @@ class InvitationController extends Controller
             ? SubscriptionPlan::find($subscription->plan_id)
             : SubscriptionPlan::where('code', 'free')->first();
     }
+    /**
+     * Expand a maps.app.goo.gl / goo.gl URL into its canonical Google Maps URL.
+     * Redirects are restricted to Google-owned hosts to avoid arbitrary URL fetching.
+     */
+    private function resolveGoogleMapsShortLink(string $shortUrl): ?string
+    {
+        $effectiveUrl = null;
+        $allowedHosts = [
+            'maps.app.goo.gl',
+            'goo.gl',
+            'google.com',
+            'www.google.com',
+            'maps.google.com',
+        ];
+
+        try {
+            $response = Http::withOptions([
+                'allow_redirects' => [
+                    'max' => 8,
+                    'protocols' => ['https'],
+                    'on_redirect' => function ($request, $response, $uri) use ($allowedHosts) {
+                        if (! in_array(strtolower($uri->getHost()), $allowedHosts, true)) {
+                            throw new RuntimeException('Redirect host is not allowed.');
+                        }
+                    },
+                ],
+                'on_stats' => function (\GuzzleHttp\TransferStats $stats) use (&$effectiveUrl) {
+                    $effectiveUrl = (string) $stats->getEffectiveUri();
+                },
+            ])
+                ->withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (compatible; SATYAINVITE/1.0; +https://satyainvite.com)',
+                    'Accept' => 'text/html,application/xhtml+xml',
+                ])
+                ->connectTimeout(4)
+                ->timeout(10)
+                ->get($shortUrl);
+
+            if (! $response->successful() || ! $effectiveUrl) {
+                return null;
+            }
+
+            $parts = parse_url($effectiveUrl);
+            $host = strtolower((string) ($parts['host'] ?? ''));
+            $path = (string) ($parts['path'] ?? '');
+
+            if (
+                ($parts['scheme'] ?? '') !== 'https'
+                || ! in_array($host, ['google.com', 'www.google.com', 'maps.google.com'], true)
+                || ! str_starts_with($path, '/maps')
+            ) {
+                return null;
+            }
+
+            return $effectiveUrl;
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
+    }
+
 }
