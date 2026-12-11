@@ -96,6 +96,12 @@
                             @endforeach
                         </div>
                     </div>
+                    <div class="cms-library-group" data-library-category="location">
+                        <div class="cms-group-title">LOCATION</div>
+                        <div class="cms-block-grid">
+                            <button type="button" data-type="google_map" class="block-add"><span>⌖</span>Google Maps</button>
+                        </div>
+                    </div>
                     <div class="cms-library-group" data-library-category="wrapper">
                         <div class="cms-group-title">WRAPPER</div>
                         <div class="cms-block-grid">
