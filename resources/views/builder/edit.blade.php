@@ -615,14 +615,16 @@
         } else if (type === 'file') {
             body = url ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-full bg-emerald-800 px-6 py-3 text-white" style="gap:' + Math.max(0,Math.min(40,Number((c.inline_icon||{}).gap)||8)) + 'px">' + renderInlineText(c,c.label || 'Unduh file') + '</a>' : '<div class="text-sm text-stone-400">Dokumen belum diunggah</div>';
         } else if (type === 'gallery') {
-            const items = Array.isArray(c.items) ? c.items : [];
+            const maxImages = Math.max(1, Math.min(30, Number(c.max_images) || 5));
+            const items = (Array.isArray(c.items) ? c.items : []).slice(0, maxImages);
             const galleryShape = (block.style || {}).imageShape || 'rounded';
+            const isLoop = ['gallery-loop','masonry-gallery'].includes(c.component_variant);
             const galleryShapeCss = galleryShape === 'circle' ? 'width:100%;height:auto;aspect-ratio:1;border-radius:50%;' : (galleryShape === 'square' ? 'width:100%;height:auto;aspect-ratio:1;border-radius:0;' : (galleryShape === 'extra-rounded' ? 'height:12rem;border-radius:24px;' : 'height:12rem;border-radius:12px;'));
             const images = items.map(function (item, i) {
                 const src = (item.media_id && mediaById[item.media_id]) || ((initialGalleryByBlock[block.id] || [])[i]) || '';
-                return src ? '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(item.alt || '') + '" class="w-full object-cover" style="' + galleryShapeCss + '">' : '';
+                return src ? '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(item.alt || '') + '" class="w-full object-cover" style="' + galleryShapeCss + (isLoop ? 'margin-bottom:12px;break-inside:avoid;' : '') + '">' : '';
             }).join('');
-            body = '<div class="mx-auto grid max-w-2xl grid-cols-2 gap-3">' + images + '</div>';
+            body = '<div class="mx-auto max-w-2xl ' + (isLoop ? 'columns-2 gap-3' : 'grid grid-cols-2 gap-3') + '">' + images + '</div>';
         } else if (type === 'button') {
             const safeUrl = /^(https?:\/\/|\/|#)/i.test(c.url || '') ? c.url : '#';
             body = '<a href="' + escapeHtml(safeUrl) + '" class="inline-flex items-center rounded-full bg-emerald-800 px-6 py-3 text-white" style="gap:' + Math.max(0,Math.min(40,Number((c.inline_icon||{}).gap)||8)) + 'px">' + renderInlineText(c,c.text || 'Selengkapnya') + '</a>';
