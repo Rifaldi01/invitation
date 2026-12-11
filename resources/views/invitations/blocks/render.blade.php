@@ -18,7 +18,7 @@
     $galleryItems = is_array($content['items'] ?? null) ? $content['items'] : [];
     $imageShape = in_array($style['imageShape'] ?? 'rounded', ['square', 'rounded', 'extra-rounded', 'circle'], true) ? ($style['imageShape'] ?? 'rounded') : 'rounded';
     $imageShapeCss = match ($imageShape) {
-        'square' => 'aspect-ratio:1;border-radius:0;',
+        'square' => 'width:100%;max-width:650px;height:auto;aspect-ratio:1;border-radius:0;',
         'extra-rounded' => 'border-radius:24px;',
         'circle' => 'width:260px;height:260px;aspect-ratio:1;border-radius:50%;',
         default => 'border-radius:12px;',
