@@ -749,12 +749,12 @@ class InvitationController extends Controller
      */
     private function resolveGoogleMapsShortLink(string $shortUrl): ?string
     {
-        $parts = parse_url($shortUrl);
         $allowedHosts = [
             'maps.app.goo.gl', 'goo.gl',
             'google.com', 'www.google.com', 'maps.google.com',
             'google.co.id', 'www.google.co.id', 'maps.google.co.id',
         ];
+        $parts = parse_url($shortUrl);
 
         if (
             ! is_array($parts)
@@ -767,9 +767,7 @@ class InvitationController extends Controller
         $currentUrl = $shortUrl;
 
         try {
-            // Resolve redirects manually. This avoids relying on a browser and lets
-            // us validate every redirect destination before requesting it.
-            for ($attempt = 0; $attempt < 8; $attempt++) {
+            for ($attempt = 0; $attempt < 10; $attempt++) {
                 $current = parse_url($currentUrl);
                 $host = strtolower((string) ($current['host'] ?? ''));
 
@@ -783,27 +781,39 @@ class InvitationController extends Controller
 
                 $response = Http::withoutRedirecting()
                     ->withHeaders([
-                        'User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36',
-                        'Accept' => 'text/html,application/xhtml+xml',
+                        'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+                        'Accept' => 'text/html,application/xhtml+xml,application/signed-exchange;v=b3,*/*;q=0.8',
                     ])
                     ->connectTimeout(5)
-                    ->timeout(12)
+                    ->timeout(15)
                     ->get($currentUrl);
 
-                if (in_array($response->status(), [301, 302, 303, 307, 308], true)) {
-                    $location = $response->header('Location');
-                    if (! $location) {
+                $location = $response->header('Location');
+
+                // Some Google short-link responses use relative or protocol-relative Location headers.
+                if (! $location && $response->successful()) {
+                    $html = $response->body();
+                    if (preg_match('/<meta[^>]+http-equiv=["\\']?refresh["\\']?[^>]+content=["\\'][^;]+;\\s*url=([^"\\']+)/i', $html, $meta)) {
+                        $location = html_entity_decode(trim($meta[1]), ENT_QUOTES | ENT_HTML5);
+                    } elseif (preg_match('/<link[^>]+rel=["\\']canonical["\\'][^>]+href=["\\']([^"\\']+)/i', $html, $canonical)) {
+                        $candidate = html_entity_decode(trim($canonical[1]), ENT_QUOTES | ENT_HTML5);
+                        $candidateParts = parse_url($candidate);
+                        if (is_array($candidateParts) && str_starts_with((string) ($candidateParts['path'] ?? ''), '/maps')) {
+                            $location = $candidate;
+                        }
+                    }
+                }
+
+                if ($location) {
+                    if (str_starts_with($location, '//')) {
+                        $location = 'https:'.$location;
+                    } elseif (str_starts_with($location, '/')) {
+                        $location = 'https://'.$host.$location;
+                    } elseif (! str_starts_with($location, 'https://')) {
                         return null;
                     }
 
-                    if (str_starts_with($location, '/')) {
-                        $currentUrl = 'https://'.$host.$location;
-                    } elseif (str_starts_with($location, 'https://')) {
-                        $currentUrl = $location;
-                    } else {
-                        return null;
-                    }
-
+                    $currentUrl = $location;
                     continue;
                 }
 
@@ -825,7 +835,7 @@ class InvitationController extends Controller
 
                 return $currentUrl;
             }
-        } catch (\Throwable $exception) {
+        } catch (\\Throwable $exception) {
             report($exception);
         }
 
