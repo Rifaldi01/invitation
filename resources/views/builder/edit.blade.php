@@ -576,6 +576,7 @@
     function renderPreviewBlock(block) {
         if (block.visible === false) return '';
         const c = block.content || {};
+        const style = block.style || {};
         const type = block.type;
         let body = '';
         const url = mediaUrl(block);
