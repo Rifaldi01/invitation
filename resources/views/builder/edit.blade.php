@@ -441,17 +441,24 @@
         const layoutTypes = ['section','container','row','column','card','columns','divider','spacer'];
         const mediaTypes = ['image','gallery','audio','video','file'];
         const canText = !layoutTypes.includes(block.type) && permissions.user_can_edit_text !== false;
-        const canMedia = mediaTypes.includes(block.type) && permissions.user_can_replace_image !== false;
+        const giftMethods = Array.isArray(content.allowed_methods) ? content.allowed_methods : ['qris','bank'];
+        const canMedia = (mediaTypes.includes(block.type) || (block.type === 'modal' && giftMethods.includes('qris'))) && permissions.user_can_replace_image !== false;
         let html = '<div class="mb-3 rounded-xl bg-[#f5f0e7] p-3"><div class="text-xs font-bold text-emerald-900">' + escapeHtml(labels[block.type] || block.type) + '</div><div class="si-muted mt-1">Pengaturan mengikuti izin yang diberikan Master.</div></div>';
 
         if (canText) {
             if (block.type === 'modal') {
-                html += field('Teks tombol popup', 'trigger_text', content.trigger_text);
-                html += field('Judul popup', 'title', content.title);
-                html += textarea('Keterangan pembayaran', 'description', content.description);
-                html += field('Nama bank', 'bank_name', content.bank_name);
-                html += field('Nomor rekening', 'account_number', content.account_number);
-                html += field('Nama pemilik rekening', 'account_holder', content.account_holder);
+                html += field('Teks tombol', 'trigger_text', content.trigger_text || 'Kirim Hadiah');
+                html += field('Judul amplop digital', 'title', content.title || 'Wedding Gift');
+                html += textarea('Pesan hadiah', 'description', content.description || 'Doa restu Anda adalah hadiah terindah bagi kami.');
+                if (giftMethods.includes('bank')) {
+                    html += field('Nama bank', 'bank_name', content.bank_name);
+                    html += field('Nomor rekening', 'account_number', content.account_number);
+                    html += field('Nama pemilik rekening', 'account_holder', content.account_holder);
+                }
+                if (giftMethods.includes('qris')) {
+                    html += uploadControl('gift_qris', 'Gambar QRIS', false);
+                    if (content.media_id) html += '<button type="button" data-clear-image class="mt-3 w-full rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">Hapus gambar QRIS</button>';
+                }
             } else if (block.type === 'heading') {
                 html += field('Teks judul', 'text', content.text);
             } else if (block.type === 'paragraph' || block.type === 'html') {
@@ -480,6 +487,7 @@
         }
 
         if (canMedia) {
+            if (block.type === 'modal' && giftMethods.includes('qris')) html += uploadControl('gift_qris', 'Gambar QRIS', false);
             if (block.type === 'image') html += uploadControl('image', 'Gambar', false);
             if (block.type === 'gallery') html += uploadControl('gallery', 'Foto galeri', true);
             if (block.type === 'audio') html += uploadControl('audio', 'Musik / Audio', false);
@@ -494,7 +502,7 @@
             }
         }
 
-        if (block.type === 'image' && canMedia && content.media_id) {
+        if ((block.type === 'image' || (block.type === 'modal' && giftMethods.includes('qris'))) && canMedia && content.media_id) {
             html += '<button type="button" data-clear-image class="mt-3 w-full rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">Hapus gambar yang dipilih</button>';
         }
 
@@ -571,7 +579,7 @@
         if (type === 'section' || type === 'container' || type === 'column' || type === 'card' || type === 'row' || type === 'columns') {
             const grid = ['row','columns'].includes(type) ? 'display:grid;grid-template-columns:repeat(' + Math.max(1,Math.min(4,Number(c.columns) || 2)) + ',minmax(0,1fr));gap:1rem;' : '';
             body = '<div class="si-block-inner" style="' + grid + '">' + (block.children || []).map(renderPreviewBlock).join('') + '</div>';
-        } else if (type === 'modal') { body = '<button type="button" class="inline-flex rounded-full bg-emerald-800 px-6 py-3 text-white">' + escapeHtml(c.trigger_text || 'Lihat Pembayaran') + '</button><div class="mt-3 rounded-xl border border-stone-200 p-4"><strong>' + escapeHtml(c.title || 'Informasi Pembayaran') + '</strong><p class="mt-2 text-sm">' + escapeHtml(c.bank_name || '') + ' ' + escapeHtml(c.account_number || '') + '</p></div>'; 
+        } else if (type === 'modal') { const methods=Array.isArray(c.allowed_methods)?c.allowed_methods:['qris','bank']; body = '<button type="button" class="inline-flex rounded-full bg-emerald-800 px-6 py-3 text-white">' + escapeHtml(c.trigger_text || 'Kirim Hadiah') + '</button><div class="mt-3 rounded-xl border border-stone-200 p-4"><strong>' + escapeHtml(c.title || 'Wedding Gift') + '</strong><p class="mt-2 text-sm">Metode tersedia: '+methods.map(x=>x==='qris'?'QRIS':'Nomor rekening').join(' + ')+'</p></div>'; 
         } else if (type === 'heading') {
             const level = ['h1','h2','h3','h4'].includes(c.level) ? c.level : 'h2';
             body = '<' + level + ' class="inline-flex items-center font-serif ' + (level === 'h1' ? 'text-4xl md:text-5xl' : (level === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl')) + '" style="gap:' + Math.max(0,Math.min(40,Number((c.inline_icon||{}).gap)||8)) + 'px">' + renderInlineText(c,c.text || '') + '</' + level + '>';
