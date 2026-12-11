@@ -440,8 +440,8 @@
         const permissions = block.permissions || {};
         const layoutTypes = ['section','container','row','column','card','columns','divider','spacer'];
         const mediaTypes = ['image','gallery','audio','video','file'];
-        const canText = !layoutTypes.includes(block.type) && permissions.user_can_edit_text !== false;
         const giftMethods = Array.isArray(content.allowed_methods) ? content.allowed_methods : ['qris','bank'];
+        const canText = (!layoutTypes.includes(block.type) && permissions.user_can_edit_text !== false) || (block.type === 'modal' && giftMethods.includes('bank'));
         const canMedia = (mediaTypes.includes(block.type) && permissions.user_can_replace_image !== false) || (block.type === 'modal' && giftMethods.includes('qris'));
         let html = '<div class="mb-3 rounded-xl bg-[#f5f0e7] p-3"><div class="text-xs font-bold text-emerald-900">' + escapeHtml(labels[block.type] || block.type) + '</div><div class="si-muted mt-1">Pengaturan mengikuti izin yang diberikan Master.</div></div>';
 
@@ -582,7 +582,7 @@
             body = '<div class="si-block-inner" style="' + grid + '">' + (block.children || []).map(renderPreviewBlock).join('') + '</div>';
         } else if (type === 'modal') {
             const methods=Array.isArray(c.allowed_methods)?c.allowed_methods:['qris','bank'];
-            const q1=c.qris_media_id_1&&mediaById[c.qris_media_id_1]?mediaById[c.qris_media_id_1]:'';
+            const q1=c.qris_media_id_1&&mediaById[c.qris_media_id_1]?mediaById[c.qris_media_id_1]:(c.media_id&&mediaById[c.media_id]?mediaById[c.media_id]:'');
             const q2=c.qris_media_id_2&&mediaById[c.qris_media_id_2]?mediaById[c.qris_media_id_2]:'';
             const n1=escapeHtml(c.gift_person_1_name||'Mempelai Wanita'), n2=escapeHtml(c.gift_person_2_name||'Mempelai Pria');
             const qrisCard=(src,name)=>'<div class="rounded-xl border border-amber-200 bg-white p-2 text-center shadow-sm">'+(src?'<img src="'+escapeHtml(src)+'" class="mx-auto aspect-square w-full rounded-lg object-contain" alt="QRIS '+name+'">':'<div class="flex aspect-square items-center justify-center rounded-lg bg-stone-50 text-xs text-stone-400">QRIS belum diunggah</div>')+'<div class="mt-2 text-sm font-semibold text-emerald-950">'+name+'</div></div>';
