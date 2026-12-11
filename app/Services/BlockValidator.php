@@ -74,7 +74,7 @@ class BlockValidator
         $allowed = ['color', 'background', 'backgroundColor', 'align', 'width', 'maxWidth',
             'minHeight', 'padding', 'margin', 'gap', 'borderRadius', 'border', 'fontSize',
             'fontWeight', 'lineHeight', 'letterSpacing', 'textTransform', 'display',
-            'gridTemplateColumns', 'justifyContent', 'alignItems'];
+            'gridTemplateColumns', 'justifyContent', 'alignItems', 'widthDesktop', 'widthTablet', 'widthMobile', 'widthAlign'];
         $clean = [];
         foreach ($allowed as $key) {
             $value = $style[$key] ?? null;
