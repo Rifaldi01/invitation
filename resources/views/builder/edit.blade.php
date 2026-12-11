@@ -483,7 +483,9 @@
                 html += field('Judul countdown', 'label', content.label);
                 html += field('Tanggal acara', 'date', content.date, 'date');
             } else if (block.type === 'gallery') {
-                html += '<div class="si-muted">Tambahkan beberapa foto ke galeri. Foto yang diunggah akan menjadi bagian dari undangan Anda.</div>';
+                const maxImages = Math.max(1, Math.min(30, Number(content.max_images) || 5));
+                const currentImages = Array.isArray(content.items) ? content.items.length : 0;
+                html += '<div class="si-muted">'+currentImages+' dari '+maxImages+' foto telah digunakan. Batas ditentukan oleh Master.</div>';
             }
         }
 
@@ -495,7 +497,7 @@
                 html += '<div class="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3"><div class="mb-2 text-sm font-bold text-emerald-950">QRIS ' + escapeHtml(secondName) + '</div>' + uploadControl('gift_qris_2', 'QRIS ' + secondName, false) + '</div>';
             }
             if (block.type === 'image') html += uploadControl('image', 'Gambar', false);
-            if (block.type === 'gallery') html += uploadControl('gallery', 'Foto galeri', true);
+            if (block.type === 'gallery' && (Array.isArray(content.items) ? content.items.length : 0) < Math.max(1, Math.min(30, Number(content.max_images) || 5))) html += uploadControl('gallery', block.content.component_variant === 'gallery-loop' ? 'Foto Gallery Loop' : 'Foto galeri', true);
             if (block.type === 'audio') html += uploadControl('audio', 'Musik / Audio', false);
             if (block.type === 'video') html += uploadControl('video', 'Video', false);
             if (block.type === 'file') html += uploadControl('file', 'Dokumen', false);
@@ -658,12 +660,23 @@
         renderPreview();
     }
     function uploadFiles(purpose, files, block) {
-        const list = Array.from(files || []);
+        let list = Array.from(files || []);
+        if (purpose === 'gallery') {
+            block.content = block.content || {};
+            const maxImages = Math.max(1, Math.min(30, Number(block.content.max_images) || 5));
+            const existing = Array.isArray(block.content.items) ? block.content.items.length : 0;
+            const remaining = Math.max(0, maxImages - existing);
+            if (list.length > remaining) {
+                notify(remaining ? 'Maksimal '+maxImages+' foto. Hanya '+remaining+' foto tambahan yang dapat diunggah.' : 'Batas '+maxImages+' foto sudah tercapai.', true);
+                list = list.slice(0, remaining);
+            }
+        }
         if (!list.length) return Promise.resolve();
         return list.reduce(function (promise, file) {
             return promise.then(function () {
                 const data = new FormData();
                 data.append('purpose', purpose);
+                data.append('block_id', block.id);
                 data.append('file', file);
                 return fetch(uploadUrl, {
                     method:'POST',
