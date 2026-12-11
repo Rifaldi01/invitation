@@ -152,8 +152,9 @@
                 }
                 $mapEmbedUrl = null;
                 if ($validMapUrl && in_array($mapHost, ['maps.app.goo.gl', 'goo.gl'], true)) {
-                    // Let the visitor's browser follow Google's short-link redirect.
-                    $mapEmbedUrl = $mapUrl;
+                    // Short links must be expanded by the server before embedding.
+                    // Google blocks maps.app.goo.gl pages inside iframes.
+                    $mapEmbedUrl = null;
                 } elseif ($validMapUrl && str_starts_with($mapPath, '/maps/embed')) {
                     $mapEmbedUrl = $mapUrl;
                 } elseif ($validMapUrl && $mapQuery !== '') {
@@ -171,7 +172,7 @@
                 </div>
             @elseif($mapUrl !== '')
                 <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                    Link Google Maps ini belum dapat ditampilkan sebagai peta. Gunakan link Google Maps lengkap atau salin link Embed dari Google Maps.
+                    Link pendek Google Maps belum berhasil diubah menjadi tautan peta. Buka kembali editor undangan, simpan ulang setelah proses konversi, lalu periksa pratinjau. Jika masih gagal, gunakan tautan Google Maps lengkap.
                     <a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer" class="mt-2 block font-semibold underline">Buka lokasi di Google Maps ↗</a>
                 </div>
             @endif
