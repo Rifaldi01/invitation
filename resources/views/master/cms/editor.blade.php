@@ -58,7 +58,7 @@
                     <div class="cms-library-group" data-library-category="layout">
                         <div class="cms-group-title">LAYOUT</div>
                         <div class="cms-block-grid">
-                            @foreach([['section','▤','Section'],['container','▣','Container'],['row','▥','Flex Container'],['columns','▦','Grid Container'],['column','▯','Column'],['card','▢','Card / Wrapper']] as $b)
+                            @foreach([['section','▤','Section'],['row','▥','Flex Container']] as $b)
                                 <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
                             @endforeach
                         </div>
@@ -66,31 +66,69 @@
                     <div class="cms-library-group" data-library-category="basic">
                         <div class="cms-group-title">BASIC ELEMENTS</div>
                         <div class="cms-block-grid">
-                            @foreach([['heading','T','Heading'],['paragraph','¶','Rich Text'],['button','▰','Button'],['icon','✦','Icon'],['divider','―','Divider'],['spacer','↕','Spacer'],['quote','❞','Quote'],['countdown','◷','Countdown'],['html','⌘','Custom HTML']] as $b)
-                                <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
+                            @foreach([
+                                ['heading','T','Heading','heading'],
+                                ['heading','H','Sub Heading','subheading'],
+                                ['heading','Aa','Eyebrow Text','eyebrow'],
+                                ['paragraph','¶','Rich Text','rich-text'],
+                                ['paragraph','≡','Lead Paragraph','lead-text'],
+                                ['paragraph','☷','Text List','text-list'],
+                                ['paragraph','❝','Description','description'],
+                                ['paragraph','✍','Signature Text','signature'],
+                                ['button','▰','Button','button'],
+                                ['button','↗','Link Button','link-button'],
+                                ['button','♡','Heart Button','heart-button'],
+                                ['icon','✦','Icon','icon'],
+                                ['divider','―','Divider','divider'],
+                                ['divider','┄','Dotted Divider','dotted-divider'],
+                                ['spacer','↕','Spacer','spacer'],
+                                ['spacer','↕','Large Spacer','large-spacer'],
+                                ['quote','❞','Quote','quote'],
+                                ['countdown','◷','Countdown','countdown'],
+                                ['file','↧','File Download','file'],
+                                ['image','▧','Image','image'],
+                                ['gallery','▦','Gallery','gallery'],
+                                ['video','▷','Video','video'],
+                                ['audio','♫','Audio Player','audio'],
+                                ['html','⌘','Custom HTML','html']
+                            ] as $b)
+                                <button type="button" data-type="{{ $b[0] }}" data-variant="{{ $b[3] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
                             @endforeach
                         </div>
                     </div>
                     <div class="cms-library-group" data-library-category="wrapper">
                         <div class="cms-group-title">WRAPPER</div>
                         <div class="cms-block-grid">
-                            @foreach([['container','▣','Content Wrapper'],['card','▢','Styled Card'],['column','▯','Vertical Stack']] as $b)
-                                <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
+                            @foreach([
+                                ['container','▣','Container','container'],
+                                ['container','▤','Content Wrapper','content-wrapper'],
+                                ['card','▢','Card','card'],
+                                ['card','▧','Image / Content Card','content-card'],
+                                ['column','▯','Vertical Stack','vertical-stack'],
+                                ['columns','▦','Horizontal Stack','horizontal-stack']
+                            ] as $b)
+                                <button type="button" data-type="{{ $b[0] }}" data-variant="{{ $b[3] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
                             @endforeach
                         </div>
                     </div>
                     <div class="cms-library-group" data-library-category="loop">
-                        <div class="cms-group-title">MEDIA & LOOP</div>
+                        <div class="cms-group-title">LOOP</div>
                         <div class="cms-block-grid">
-                            @foreach([['image','▧','Image'],['gallery','▦','Gallery / Image Loop'],['video','▷','Video'],['audio','♫','Audio / Music'],['file','↧','File / Download']] as $b)
-                                <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
+                            @foreach([
+                                ['gallery','▦','Gallery Loop','gallery-loop'],
+                                ['gallery','▧','Masonry Gallery','masonry-gallery'],
+                                ['columns','▥','Grid Loop','grid-loop'],
+                                ['paragraph','☷','Text / Content Loop','content-loop'],
+                                ['card','▢','Card Loop','card-loop']
+                            ] as $b)
+                                <button type="button" data-type="{{ $b[0] }}" data-variant="{{ $b[3] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
                             @endforeach
                         </div>
                     </div>
                     <div class="cms-library-group" data-library-category="banking">
-                        <div class="cms-group-title">BANKING & WEDDING GIFT</div>
+                        <div class="cms-group-title">BANKING</div>
                         <div class="cms-block-grid">
-                            <button type="button" data-type="modal" class="block-add"><span>♧</span>Wedding Gift / QRIS & Rekening</button>
+                            <button type="button" data-type="modal" data-variant="wedding-gift" class="block-add"><span>♧</span>Wedding Gift / QRIS & Rekening</button>
                         </div>
                     </div>
                 </div>
