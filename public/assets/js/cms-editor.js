@@ -166,7 +166,7 @@
  $('#undo').onclick=()=>{if(!history.length)return;future.push(JSON.stringify(schema));schema=JSON.parse(history.pop());selected=null;draw();drawInspector();};
  $('#redo').onclick=()=>{if(!future.length)return;history.push(JSON.stringify(schema));schema=JSON.parse(future.pop());selected=null;draw();drawInspector();};
  $$('.device').forEach(btn=>btn.addEventListener('click',()=>{$$('.device').forEach(x=>x.classList.remove('active'));btn.classList.add('active');$('#canvas-wrap').style.maxWidth=btn.dataset.width;}));
- $('#preview').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><html><head><title>Template preview</title><script src="https://cdn.tailwindcss.com"><\/script></head><body class="bg-stone-50"><main class="mx-auto max-w-3xl space-y-4 bg-white p-8">'+schema.blocks.filter(b=>b.visible).map(b=>'<section class="rounded-xl border p-5">'+preview(b)+'</section>').join('')+'</main></body></html>');w.document.close();};
+ $('#preview').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><html><head><title>Template preview</title><script src="https://cdn.tailwindcss.com"><\/script><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"><link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"><link rel="stylesheet" href="https://cdn.lineicons.com/4.0/lineicons.css"></head><body class="bg-stone-50"><main class="mx-auto max-w-3xl space-y-4 bg-white p-8">'+schema.blocks.filter(b=>b.visible).map(b=>'<section class="rounded-xl border p-5">'+preview(b)+'</section>').join('')+'</main></body></html>');w.document.close();};
 
 
  const mediaUrls=window.CMS_MEDIA_URLS||{};
