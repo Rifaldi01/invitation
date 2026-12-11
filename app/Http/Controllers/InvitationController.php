@@ -151,9 +151,10 @@ class InvitationController extends Controller
         abort_unless($invitation->user_id === $request->user()->id, 403);
 
         $purpose = $request->input('purpose');
-        abort_unless(in_array($purpose, ['image', 'gallery', 'audio', 'video', 'file'], true), 422, 'Jenis media tidak valid.');
+        abort_unless(in_array($purpose, ['image', 'gallery', 'audio', 'video', 'file', 'gift_qris'], true), 422, 'Jenis media tidak valid.');
 
         $allowedBlockTypes = match ($purpose) {
+            'gift_qris' => ['modal'],
             'image', 'gallery' => ['image', 'gallery'],
             'audio' => ['audio'],
             'video' => ['video'],
@@ -170,7 +171,7 @@ class InvitationController extends Controller
         }
 
         $rules = match ($purpose) {
-            'image', 'gallery' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
+            'gift_qris', 'image', 'gallery' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'audio' => ['required', 'file', 'mimes:mp3,wav,ogg,m4a,aac', 'max:51200'],
             'video' => ['required', 'file', 'mimes:mp4,webm,mov', 'max:51200'],
             'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx', 'max:20480'],
@@ -178,7 +179,7 @@ class InvitationController extends Controller
 
         $validated = $request->validate(['file' => $rules]);
         $file = $validated['file'];
-        $fileType = $purpose === 'gallery' ? 'image' : ($purpose === 'file' ? 'document' : $purpose);
+        $fileType = in_array($purpose, ['gift_qris', 'gallery'], true) ? 'image' : ($purpose === 'file' ? 'document' : $purpose);
         $path = $file->store('invitations/'.$invitation->id.'/'.$fileType, 'public');
 
         $media = CmsMedia::create([
@@ -243,7 +244,7 @@ class InvitationController extends Controller
             $permissions = is_array($block['permissions'] ?? null) ? $block['permissions'] : [];
             $type = $block['type'] ?? '';
 
-            $mediaPermission = $permissions['user_can_replace_image'] ?? in_array($type, ['image', 'gallery', 'audio', 'video', 'file'], true);
+            $mediaPermission = $permissions['user_can_replace_image'] ?? (in_array($type, ['image', 'gallery', 'audio', 'video', 'file'], true) || ($type === 'modal' && in_array('qris', is_array($block['content']['allowed_methods'] ?? null) ? $block['content']['allowed_methods'] : ['qris','bank'], true)));
             if ($mediaPermission === true && in_array($type, $allowedBlockTypes, true)) {
                 return true;
             }
@@ -369,7 +370,7 @@ class InvitationController extends Controller
             if (($permissions['user_can_edit_text'] ?? true) === true
                 && ! in_array(($block['type'] ?? ''), ['section', 'container', 'row', 'column', 'card', 'columns', 'divider', 'spacer'], true)) {
                 $editableContentKeys = match ($block['type'] ?? '') {
-                    'modal' => ['trigger_text', 'title', 'description', 'bank_name', 'account_number', 'account_holder'],
+                    'modal' => array_values(array_merge(['trigger_text', 'title', 'description'], in_array('bank', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true) ? ['bank_name', 'account_number', 'account_holder'] : [])),
                     'heading' => ['text'],
                     'paragraph', 'html' => ['html'],
                     'image' => ['alt', 'caption'],
@@ -389,7 +390,7 @@ class InvitationController extends Controller
             }
 
             $mediaPermission = $permissions['user_can_replace_image']
-                ?? in_array(($block['type'] ?? ''), ['image', 'gallery', 'audio', 'video', 'file'], true);
+                ?? (in_array(($block['type'] ?? ''), ['image', 'gallery', 'audio', 'video', 'file'], true) || (($block['type'] ?? '') === 'modal' && in_array('qris', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true)));
             if ($mediaPermission === true) {
                 if (array_key_exists('media_id', $submittedContent)) {
                     $mediaId = is_numeric($submittedContent['media_id']) ? (int) $submittedContent['media_id'] : null;
