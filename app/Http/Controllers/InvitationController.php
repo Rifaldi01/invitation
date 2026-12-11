@@ -757,6 +757,14 @@ class InvitationController extends Controller
             'www.google.com',
             'maps.google.com',
         ];
+        $initialParts = parse_url($shortUrl);
+        if (
+            ! is_array($initialParts)
+            || ($initialParts['scheme'] ?? '') !== 'https'
+            || ! in_array(strtolower((string) ($initialParts['host'] ?? '')), ['maps.app.goo.gl', 'goo.gl'], true)
+        ) {
+            return null;
+        }
 
         try {
             $response = Http::withOptions([
