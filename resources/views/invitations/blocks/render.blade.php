@@ -210,14 +210,23 @@
 
             @break
         @case('gallery')
-            <div class="mx-auto grid max-w-2xl grid-cols-2 gap-3">
+            @php
+                $galleryLimit = max(1, min(30, (int) ($content['max_images'] ?? 5)));
+                $galleryItems = array_slice($galleryItems, 0, $galleryLimit);
+                $galleryVariant = $content['component_variant'] ?? 'gallery';
+            @endphp
+            @if(in_array($galleryVariant, ['gallery-loop', 'masonry-gallery'], true))
+                <div class="mx-auto max-w-3xl columns-2 gap-3 space-y-3">
+            @else
+                <div class="mx-auto grid max-w-3xl grid-cols-2 gap-3">
+            @endif
                 <?php foreach ($galleryItems as $item): ?>
                     <?php
                         $item = is_array($item) ? $item : [];
                         $galleryUrl = $renderer->mediaUrl(isset($item['media_id']) ? (int) $item['media_id'] : null) ?: ($item['url'] ?? null);
                     ?>
                     <?php if (is_string($galleryUrl) && trim($galleryUrl) !== ''): ?>
-                        <img src="{{ $galleryUrl }}" alt="{{ $item['alt'] ?? '' }}" loading="lazy" class="w-full object-cover" style="{{ $imageShapeCss }}">
+                        <img src="{{ $galleryUrl }}" alt="{{ $item['alt'] ?? '' }}" loading="lazy" class="mb-3 w-full break-inside-avoid object-cover" style="{{ $imageShapeCss }}">
                     <?php endif; ?>
                 <?php endforeach; ?>
             </div>
