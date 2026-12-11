@@ -391,12 +391,29 @@ class InvitationController extends Controller
                     'button' => ['text', 'url'],
                     'quote' => ['text', 'author'],
                     'countdown' => ['label', 'date'],
+                    'google_map' => ['map_url'],
                     default => [],
                 };
 
                 foreach ($submittedContent as $key => $value) {
                     if (in_array($key, $editableContentKeys, true) && (is_scalar($value) || $value === null)) {
-                        $content[$key] = is_string($value) ? Str::limit($value, 20000, '') : $value;
+                        if (($block['type'] ?? '') === 'google_map' && $key === 'map_url') {
+                            $mapUrl = trim((string) $value);
+                            if ($mapUrl !== '') {
+                                $parts = parse_url($mapUrl);
+                                $host = strtolower((string) ($parts['host'] ?? ''));
+                                $path = (string) ($parts['path'] ?? '');
+                                $validGoogleHost = in_array($host, ['google.com', 'www.google.com', 'maps.google.com'], true)
+                                    && str_starts_with($path, '/maps');
+                                $validShortHost = in_array($host, ['maps.app.goo.gl', 'goo.gl'], true);
+                                if (! filter_var($mapUrl, FILTER_VALIDATE_URL) || (! $validGoogleHost && ! $validShortHost)) {
+                                    throw ValidationException::withMessages(['blocks_json' => 'Masukkan tautan Google Maps yang valid.']);
+                                }
+                            }
+                            $content[$key] = Str::limit($mapUrl, 2000, '');
+                        } else {
+                            $content[$key] = is_string($value) ? Str::limit($value, 20000, '') : $value;
+                        }
                     }
                 }
             }
