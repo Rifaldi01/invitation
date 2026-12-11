@@ -898,7 +898,7 @@
             const found = selectedId ? findBlock(selectedId) : null;
             if (!found) return;
             pendingUpload = {purpose:uploadButton.dataset.upload, block:found.block};
-            filePicker.accept = pendingUpload.purpose === 'image' || pendingUpload.purpose === 'gallery' || pendingUpload.purpose === 'gift_qris'
+            filePicker.accept = pendingUpload.purpose === 'image' || pendingUpload.purpose === 'gallery' || pendingUpload.purpose.startsWith('gift_qris_')
                 ? 'image/jpeg,image/png,image/webp,image/gif'
                 : (pendingUpload.purpose === 'audio' ? 'audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac' : (pendingUpload.purpose === 'video' ? 'video/mp4,video/webm,video/quicktime' : '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx'));
             filePicker.multiple = uploadButton.dataset.multiple === '1';
