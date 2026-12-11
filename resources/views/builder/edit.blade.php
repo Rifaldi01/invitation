@@ -619,7 +619,9 @@
             const images = Array.from(element.querySelectorAll('img')).map(function (img) { return img.src; });
             const media = element.querySelector('audio source,video source');
             const image = element.querySelector(':scope > figure img');
+            const giftImage = element.querySelector('dialog img[alt="QRIS untuk hadiah"]');
             if (image) initialMediaByBlock[id] = image.src;
+            else if (giftImage) initialMediaByBlock[id] = giftImage.src;
             else if (media) initialMediaByBlock[id] = media.src;
             if (images.length) initialGalleryByBlock[id] = images;
         });
