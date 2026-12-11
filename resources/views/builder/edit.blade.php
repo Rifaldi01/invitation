@@ -479,6 +479,7 @@
         }
 
         if (canMedia) {
+            if (block.type === 'modal' && giftMethods.includes('qris')) html += uploadControl('gift_qris', 'Gambar QRIS', false);
             if (block.type === 'image') html += uploadControl('image', 'Gambar', false);
             if (block.type === 'gallery') html += uploadControl('gallery', 'Foto galeri', true);
             if (block.type === 'audio') html += uploadControl('audio', 'Musik / Audio', false);
