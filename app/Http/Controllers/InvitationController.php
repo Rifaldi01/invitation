@@ -767,7 +767,7 @@ class InvitationController extends Controller
                     'referer' => true,
                     'track_redirects' => true,
                 ],
-                'on_stats' => function (\\GuzzleHttp\\TransferStats $stats) use (&$effectiveUrl): void {
+                'on_stats' => function (\GuzzleHttp\TransferStats $stats) use (&$effectiveUrl): void {
                     $effectiveUrl = (string) $stats->getEffectiveUri();
                 },
             ])->withHeaders([
@@ -798,7 +798,7 @@ class InvitationController extends Controller
             }
 
             return $effectiveUrl;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             return null;
         }
