@@ -190,12 +190,12 @@
      if (!['google.com','www.google.com','maps.google.com'].includes(host) || !u.pathname.startsWith('/maps')) return '';
      if (u.pathname.startsWith('/maps/embed')) return u.href;
      let query = '';
-     const data = u.href.match(/!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/);
-     const at = u.href.match(/@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/);
+     const data = u.href.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+     const at = u.href.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
      if (data) query = data[1] + ',' + data[2];
      else if (at) query = at[1] + ',' + at[2];
      else query = u.searchParams.get('ll') || u.searchParams.get('q') || u.searchParams.get('query') || u.searchParams.get('destination') || '';
-     if (!query) { const m = u.pathname.match(/\\/maps\\/(?:place|search)\\/([^/]+)/); if (m) query = decodeURIComponent(m[1]).replace(/\\+/g,' '); }
+     if (!query) { const m = u.pathname.match(/\/maps\/(?:place|search)\/([^/]+)/); if (m) query = decodeURIComponent(m[1]).replace(/\+/g,' '); }
      return query ? 'https://www.google.com/maps?q=' + encodeURIComponent(query) + '&output=embed' : '';
    } catch (e) { return ''; }
  }
