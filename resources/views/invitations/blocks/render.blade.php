@@ -37,13 +37,7 @@
     $renderInlineIcon = fn (string $text) => $inlineIconEnabled ? ($inlineIconPosition === 'left' ? $inlineIconHtml.$text : $text.$inlineIconHtml) : $text;
 @endphp
 <section class="si-render-block si-block-{{ $type }}" data-block-id="{{ $block['id'] ?? '' }}" style="{{ $inlineStyle }}">
-    @switch($type)
-        @case('section')
-        @case('container')
-        @case('row')
-        @case('column')
-        @case('card')
-        @case('columns')
+    @if(in_array($type, ['section', 'container', 'row', 'column', 'card', 'columns'], true))
             <div class="si-block-inner" style="{{ in_array($type, ['row','columns'], true) ? 'display:grid;grid-template-columns:repeat('.max(1,min(4,(int)($content['columns'] ?? 2))).',minmax(0,1fr));gap:1rem;' : '' }}">
                 @foreach($children as $child)
                     @if($child['visible'] ?? true)
@@ -54,54 +48,54 @@
                     <div class="text-sm text-stone-400">{{ $content['label'] ?? ucfirst($type).' container' }}</div>
                 @endif
             </div>
-            @break
-        @case('modal')
+
+        @elseif($type === 'modal')
             @php($giftMethods = is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris', 'bank'])
             <div><button type="button" class="inline-flex items-center rounded-full bg-emerald-900 px-6 py-3 font-semibold text-white" style="gap:{{ $inlineIconGap }}px" onclick="this.nextElementSibling.showModal()">{!! $renderInlineIcon(e($content['trigger_text'] ?? 'Kirim Hadiah')) !!}</button><dialog class="w-[min(92vw,520px)] rounded-2xl p-0 shadow-2xl backdrop:bg-stone-950/60"><div class="relative p-6 text-center"><button type="button" class="absolute right-4 top-3 text-2xl text-stone-500" onclick="this.closest('dialog').close()" aria-label="Tutup">×</button><h3 class="pr-6 font-serif text-2xl">{{ $content['title'] ?? 'Wedding Gift' }}</h3>@if(!empty($content['description']))<p class="mt-2 text-sm text-stone-600">{{ $content['description'] }}</p>@endif @if(in_array('qris', $giftMethods, true) && $mediaUrl)<div class="mt-4"><p class="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-500">QRIS</p><img src="{{ $mediaUrl }}" alt="QRIS untuk hadiah" class="mx-auto max-h-72 w-auto rounded-xl object-contain"></div>@endif @if(in_array('bank', $giftMethods, true) && !empty($content['bank_name']) && !empty($content['account_number']) && !empty($content['account_holder']))<div class="mt-4 rounded-xl bg-stone-50 p-4 text-left"><p class="text-xs uppercase tracking-wider text-stone-500">{{ $content['bank_name'] ?? 'Rekening' }}</p><p class="mt-1 text-xl font-bold tracking-wider">{{ $content['account_number'] ?? '' }}</p><p class="mt-1 text-sm text-stone-600">a.n. {{ $content['account_holder'] ?? '' }}</p></div>@endif</div></dialog></div>
-            @break
-        @case('icon')
+
+        @elseif($type === 'icon')
             <span class="inline-flex items-center justify-center" role="img" aria-label="{{ $content['aria_label'] ?? 'Icon' }}">
                 <i class="{{ $iconClass }}" style="font-size: {{ $iconSize }}px; line-height: 1;" aria-hidden="true"></i>
             </span>
-            @break
-        @case('heading')
+
+        @elseif($type === 'heading')
             <{{ $headingLevel }} class="inline-flex items-center font-serif {{ $headingLevel === 'h1' ? 'text-4xl md:text-5xl' : ($headingLevel === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl') }}" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['text'] ?? '')) !!}</{{ $headingLevel }}>
-            @break
-        @case('paragraph')
+
+        @elseif($type === 'paragraph')
             <div class="prose mx-auto max-w-none leading-8">{!! $renderer->safeHtml($content['html'] ?? '') !!}</div>
-            @break
-        @case('image')
+
+        @elseif($type === 'image')
             @if($mediaUrl)<figure><img src="{{ $mediaUrl }}" alt="{{ $content['alt'] ?? '' }}" loading="lazy" class="mx-auto max-h-[650px] object-cover" style="border-radius:{{ is_string($style['borderRadius'] ?? null) ? $style['borderRadius'] : '16px' }}">@if(!empty($content['caption']))<figcaption class="mt-2 text-sm text-stone-500">{{ $content['caption'] }}</figcaption>@endif</figure>@endif
-            @break
-        @case('audio')
+
+        @elseif($type === 'audio')
             @if($mediaUrl)<audio controls preload="none" class="mx-auto w-full max-w-md" @if(!empty($content['loop'])) loop @endif><source src="{{ $mediaUrl }}">Browser Anda tidak mendukung pemutar audio.</audio>@endif
-            @break
-        @case('video')
+
+        @elseif($type === 'video')
             @if($mediaUrl)<video controls playsinline preload="metadata" class="mx-auto max-h-[550px] w-full rounded-2xl"><source src="{{ $mediaUrl }}">Browser Anda tidak mendukung pemutar video.</video>@endif
-            @break
-        @case('file')
+
+        @elseif($type === 'file')
             @if($mediaUrl)<a href="{{ $mediaUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-full bg-emerald-800 px-6 py-3 text-white" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['label'] ?? 'Unduh file')) !!}</a>@endif
-            @break
-        @case('button')
+
+        @elseif($type === 'button')
             <a href="{{ $buttonUrl }}" @if($buttonUrl !== '#') target="_blank" rel="noopener noreferrer" @endif class="inline-flex items-center rounded-full bg-emerald-800 px-6 py-3 text-white" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['text'] ?? 'Selengkapnya')) !!}</a>
-            @break
-        @case('quote')
+
+        @elseif($type === 'quote')
             <blockquote class="mx-auto max-w-xl border-l-4 border-amber-300 pl-5 text-left text-xl italic">“{{ $content['text'] ?? '' }}”@if(!empty($content['author']))<footer class="mt-2 text-sm not-italic text-stone-500">{{ $content['author'] }}</footer>@endif</blockquote>
-            @break
-        @case('divider')
+
+        @elseif($type === 'divider')
             <hr class="mx-auto max-w-xs border-stone-200">
-            @break
-        @case('spacer')
+
+        @elseif($type === 'spacer')
             <div aria-hidden="true" style="height:{{ min(300,max(0,(int)($content['height'] ?? 40))) }}px"></div>
-            @break
-        @case('countdown')
+
+        @elseif($type === 'countdown')
             <div><p class="inline-flex items-center font-serif text-2xl" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['label'] ?? 'Menuju hari bahagia')) !!}</p>@if(!empty($content['date']))<time datetime="{{ $content['date'] }}">{{ $content['date'] }}</time>@endif</div>
-            @break
-        @case('html')
+
+        @elseif($type === 'html')
             <div class="prose mx-auto">{!! $renderer->safeHtml($content['html'] ?? '') !!}</div>
-            @break
-        @case('gallery')
+
+        @elseif($type === 'gallery')
             <div class="mx-auto grid max-w-2xl grid-cols-2 gap-3">@foreach($galleryItems as $item)@php $item = is_array($item) ? $item : []; $url = $renderer->mediaUrl(isset($item['media_id']) ? (int)$item['media_id'] : null) ?: ($item['url'] ?? null); @endphp @if(is_string($url) && trim($url) !== '')<img src="{{ $url }}" alt="{{ $item['alt'] ?? '' }}" loading="lazy" class="h-48 w-full rounded-xl object-cover">@endif @endforeach</div>
-            @break
-    @endswitch
+
+        @endif
 </section>
