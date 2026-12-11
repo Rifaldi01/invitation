@@ -749,68 +749,87 @@ class InvitationController extends Controller
      */
     private function resolveGoogleMapsShortLink(string $shortUrl): ?string
     {
-        $effectiveUrl = null;
+        $parts = parse_url($shortUrl);
         $allowedHosts = [
-            'maps.app.goo.gl',
-            'goo.gl',
-            'google.com',
-            'www.google.com',
-            'maps.google.com',
+            'maps.app.goo.gl', 'goo.gl',
+            'google.com', 'www.google.com', 'maps.google.com',
+            'google.co.id', 'www.google.co.id', 'maps.google.co.id',
         ];
-        $initialParts = parse_url($shortUrl);
+
         if (
-            ! is_array($initialParts)
-            || ($initialParts['scheme'] ?? '') !== 'https'
-            || ! in_array(strtolower((string) ($initialParts['host'] ?? '')), ['maps.app.goo.gl', 'goo.gl'], true)
+            ! is_array($parts)
+            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+            || ! in_array(strtolower((string) ($parts['host'] ?? '')), ['maps.app.goo.gl', 'goo.gl'], true)
         ) {
             return null;
         }
 
+        $currentUrl = $shortUrl;
+
         try {
-            $response = Http::withOptions([
-                'allow_redirects' => [
-                    'max' => 8,
-                    'protocols' => ['https'],
-                    'on_redirect' => function ($request, $response, $uri) use ($allowedHosts) {
-                        if (! in_array(strtolower($uri->getHost()), $allowedHosts, true)) {
-                            throw new RuntimeException('Redirect host is not allowed.');
-                        }
-                    },
-                ],
-                'on_stats' => function (\GuzzleHttp\TransferStats $stats) use (&$effectiveUrl) {
-                    $effectiveUrl = (string) $stats->getEffectiveUri();
-                },
-            ])
-                ->withHeaders([
-                    'User-Agent' => 'Mozilla/5.0 (compatible; SATYAINVITE/1.0; +https://satyainvite.com)',
-                    'Accept' => 'text/html,application/xhtml+xml',
-                ])
-                ->connectTimeout(4)
-                ->timeout(10)
-                ->get($shortUrl);
+            // Resolve redirects manually. This avoids relying on a browser and lets
+            // us validate every redirect destination before requesting it.
+            for ($attempt = 0; $attempt < 8; $attempt++) {
+                $current = parse_url($currentUrl);
+                $host = strtolower((string) ($current['host'] ?? ''));
 
-            if (! $response->successful() || ! $effectiveUrl) {
-                return null;
+                if (
+                    ! is_array($current)
+                    || strtolower((string) ($current['scheme'] ?? '')) !== 'https'
+                    || ! in_array($host, $allowedHosts, true)
+                ) {
+                    return null;
+                }
+
+                $response = Http::withoutRedirecting()
+                    ->withHeaders([
+                        'User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36',
+                        'Accept' => 'text/html,application/xhtml+xml',
+                    ])
+                    ->connectTimeout(5)
+                    ->timeout(12)
+                    ->get($currentUrl);
+
+                if (in_array($response->status(), [301, 302, 303, 307, 308], true)) {
+                    $location = $response->header('Location');
+                    if (! $location) {
+                        return null;
+                    }
+
+                    if (str_starts_with($location, '/')) {
+                        $currentUrl = 'https://'.$host.$location;
+                    } elseif (str_starts_with($location, 'https://')) {
+                        $currentUrl = $location;
+                    } else {
+                        return null;
+                    }
+
+                    continue;
+                }
+
+                if (! $response->successful()) {
+                    return null;
+                }
+
+                $final = parse_url($currentUrl);
+                $finalHost = strtolower((string) ($final['host'] ?? ''));
+                $finalPath = (string) ($final['path'] ?? '');
+
+                if (
+                    ! is_array($final)
+                    || ! in_array($finalHost, ['google.com', 'www.google.com', 'maps.google.com', 'google.co.id', 'www.google.co.id', 'maps.google.co.id'], true)
+                    || ! str_starts_with($finalPath, '/maps')
+                ) {
+                    return null;
+                }
+
+                return $currentUrl;
             }
-
-            $parts = parse_url($effectiveUrl);
-            $host = strtolower((string) ($parts['host'] ?? ''));
-            $path = (string) ($parts['path'] ?? '');
-
-            if (
-                ($parts['scheme'] ?? '') !== 'https'
-                || ! in_array($host, ['google.com', 'www.google.com', 'maps.google.com'], true)
-                || ! str_starts_with($path, '/maps')
-            ) {
-                return null;
-            }
-
-            return $effectiveUrl;
-        } catch (\Throwable $exception) {
+        } catch (\\Throwable $exception) {
             report($exception);
-
-            return null;
         }
+
+        return null;
     }
 
 }
