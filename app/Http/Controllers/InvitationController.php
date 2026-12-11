@@ -825,7 +825,7 @@ class InvitationController extends Controller
 
                 return $currentUrl;
             }
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
         }
 
