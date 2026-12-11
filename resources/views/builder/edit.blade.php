@@ -680,6 +680,7 @@
             draw();
         }).catch(function (error) {
             notify(error.message || 'Upload gagal.', true);
+            throw error;
         });
     }
 
@@ -921,7 +922,9 @@
         const uploadPurpose = pendingUpload.purpose;
         const uploadBlock = pendingUpload.block;
         const selectedFiles = Array.from(filePicker.files);
-        activeUploadPromise = activeUploadPromise.then(function () {
+        activeUploadPromise = activeUploadPromise.catch(function () {
+            // Allow a new upload attempt after a previous upload failed.
+        }).then(function () {
             return uploadFiles(uploadPurpose, selectedFiles, uploadBlock);
         });
         filePicker.value = '';
