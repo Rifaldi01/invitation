@@ -244,7 +244,7 @@ class InvitationController extends Controller
             $permissions = is_array($block['permissions'] ?? null) ? $block['permissions'] : [];
             $type = $block['type'] ?? '';
 
-            $mediaPermission = $permissions['user_can_replace_image'] ?? (in_array($type, ['image', 'gallery', 'audio', 'video', 'file'], true) || ($type === 'modal' && in_array('qris', is_array($block['content']['allowed_methods'] ?? null) ? $block['content']['allowed_methods'] : ['qris','bank'], true)));
+            $mediaPermission = ($purpose === 'gift_qris' && $type === 'modal' && in_array('qris', is_array($block['content']['allowed_methods'] ?? null) ? $block['content']['allowed_methods'] : ['qris','bank'], true)) || ($permissions['user_can_replace_image'] ?? in_array($type, ['image', 'gallery', 'audio', 'video', 'file'], true));
             if ($mediaPermission === true && in_array($type, $allowedBlockTypes, true)) {
                 return true;
             }
@@ -389,8 +389,7 @@ class InvitationController extends Controller
                 }
             }
 
-            $mediaPermission = $permissions['user_can_replace_image']
-                ?? (in_array(($block['type'] ?? ''), ['image', 'gallery', 'audio', 'video', 'file'], true) || (($block['type'] ?? '') === 'modal' && in_array('qris', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true)));
+            $mediaPermission = (($block['type'] ?? '') === 'modal' && in_array('qris', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true)) || ($permissions['user_can_replace_image'] ?? in_array(($block['type'] ?? ''), ['image', 'gallery', 'audio', 'video', 'file'], true));
             if ($mediaPermission === true) {
                 if (array_key_exists('media_id', $submittedContent)) {
                     $mediaId = is_numeric($submittedContent['media_id']) ? (int) $submittedContent['media_id'] : null;
@@ -402,6 +401,14 @@ class InvitationController extends Controller
 
                 if (($block['type'] ?? '') === 'gallery' && is_array($submittedContent['items'] ?? null)) {
                     $content['items'] = $this->normalizeGalleryItems($submittedContent['items'], $userId);
+                }
+            }
+
+            if (($block['type'] ?? '') === 'modal' && in_array('bank', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true)) {
+                $bankValues = [$content['bank_name'] ?? '', $content['account_number'] ?? '', $content['account_holder'] ?? ''];
+                $filledBankValues = count(array_filter($bankValues, fn ($value) => trim((string) $value) !== ''));
+                if ($filledBankValues > 0 && $filledBankValues !== 3) {
+                    throw ValidationException::withMessages(['blocks_json' => 'Lengkapi nama bank, nomor rekening, dan nama pemilik rekening.']);
                 }
             }
 
