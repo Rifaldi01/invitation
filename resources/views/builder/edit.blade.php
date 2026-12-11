@@ -609,7 +609,7 @@
         } else if (type === 'gallery') {
             const items = Array.isArray(c.items) ? c.items : [];
             const galleryShape = (block.style || {}).imageShape || 'rounded';
-            const galleryShapeCss = galleryShape === 'circle' ? 'border-radius:50%;aspect-ratio:1;' : (galleryShape === 'square' ? 'border-radius:0;aspect-ratio:1;' : (galleryShape === 'extra-rounded' ? 'border-radius:24px;' : 'border-radius:12px;'));
+            const galleryShapeCss = galleryShape === 'circle' ? 'width:100%;height:auto;aspect-ratio:1;border-radius:50%;' : (galleryShape === 'square' ? 'width:100%;height:auto;aspect-ratio:1;border-radius:0;' : (galleryShape === 'extra-rounded' ? 'height:12rem;border-radius:24px;' : 'height:12rem;border-radius:12px;'));
             const images = items.map(function (item, i) {
                 const src = (item.media_id && mediaById[item.media_id]) || ((initialGalleryByBlock[block.id] || [])[i]) || '';
                 return src ? '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(item.alt || '') + '" class="h-48 w-full object-cover" style="' + galleryShapeCss + '">' : '';
