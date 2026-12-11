@@ -141,6 +141,10 @@ class InvitationController extends Controller
                 is_array($invitation->blocks) ? $invitation->blocks : []
             );
         }
+        $invitation->blocks = $this->syncBackgroundPermissionsFromMaster(
+            $invitation,
+            is_array($invitation->blocks) ? $invitation->blocks : []
+        );
 
         $renderer = app(BlockRenderer::class);
 
@@ -168,6 +172,7 @@ class InvitationController extends Controller
         if ((int) data_get($invitation->template_snapshot, 'schema.settings.user_permissions_version', 0) < 1) {
             $uploadBlocks = $this->withLegacyEditablePermissions($uploadBlocks);
         }
+        $uploadBlocks = $this->syncBackgroundPermissionsFromMaster($invitation, $uploadBlocks);
 
         if (! $this->canUploadPurpose($uploadBlocks, $allowedBlockTypes, $purpose)) {
             abort(403, 'Master belum mengizinkan penambahan atau penggantian media jenis ini.');
@@ -267,6 +272,51 @@ class InvitationController extends Controller
         unset($block);
 
         return $blocks;
+    }
+
+    /**
+     * Refresh only the background permission from the latest Master template.
+     * Invitation content, styles, block order and structure remain snapshot-based.
+     */
+    private function syncBackgroundPermissionsFromMaster(WeddingInvitation $invitation, array $blocks): array
+    {
+        if (! $invitation->template_id) return $blocks;
+
+        $template = InvitationTemplate::find($invitation->template_id);
+        $masterBlocks = is_array($template?->schema) ? ($template->schema['blocks'] ?? []) : [];
+        if (! is_array($masterBlocks)) return $blocks;
+
+        $permissionById = [];
+        $indexPermissions = function (array $items) use (&$indexPermissions, &$permissionById): void {
+            foreach ($items as $item) {
+                if (! is_array($item)) continue;
+                $id = (string) ($item['id'] ?? '');
+                if ($id !== '' && in_array($item['type'] ?? '', ['section', 'card'], true)) {
+                    $permissions = is_array($item['permissions'] ?? null) ? $item['permissions'] : [];
+                    $permissionById[$id] = ($permissions['user_can_change_background'] ?? false) === true;
+                }
+                $children = is_array($item['children'] ?? null) ? $item['children'] : [];
+                $indexPermissions($children);
+            }
+        };
+        $indexPermissions($masterBlocks);
+
+        $applyPermissions = function (array $items) use (&$applyPermissions, $permissionById): array {
+            foreach ($items as &$item) {
+                if (! is_array($item)) continue;
+                $id = (string) ($item['id'] ?? '');
+                if (array_key_exists($id, $permissionById) && in_array($item['type'] ?? '', ['section', 'card'], true)) {
+                    $item['permissions'] = is_array($item['permissions'] ?? null) ? $item['permissions'] : [];
+                    $item['permissions']['user_can_change_background'] = $permissionById[$id];
+                }
+                $children = is_array($item['children'] ?? null) ? $item['children'] : [];
+                $item['children'] = $applyPermissions($children);
+            }
+            unset($item);
+            return $items;
+        };
+
+        return $applyPermissions($blocks);
     }
 
     private function findBlockById(array $blocks, string $targetId): ?array
@@ -384,6 +434,7 @@ class InvitationController extends Controller
         if ((int) data_get($invitation->template_snapshot, 'schema.settings.user_permissions_version', 0) < 1) {
             $original = $this->withLegacyEditablePermissions($original);
         }
+        $original = $this->syncBackgroundPermissionsFromMaster($invitation, $original);
 
         return $this->mergeBlockList($original, $incoming, [], (int) $invitation->user_id);
     }
