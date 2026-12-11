@@ -322,7 +322,7 @@
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
 
     const labels = {
-        modal:'Wedding Gift / Amplop Digital', heading:'Heading', paragraph:'Teks / Rich Text', image:'Gambar', gallery:'Galeri Foto',
+        modal:'Wedding Gift / Amplop Digital', google_map:'Google Maps', heading:'Heading', paragraph:'Teks / Rich Text', image:'Gambar', gallery:'Galeri Foto',
         audio:'Musik / Audio', video:'Video', file:'File', button:'Tombol', quote:'Kutipan',
         divider:'Pemisah', spacer:'Jarak', countdown:'Countdown', html:'HTML',
         section:'Section', container:'Container', row:'Row / Grid', column:'Column', card:'Card', columns:'Columns'
@@ -339,7 +339,7 @@
         quote:{text:'Tuliskan kutipan Anda',author:''},
         divider:{}, spacer:{height:40},
         countdown:{label:'Menuju hari bahagia',date:''},
-        html:{html:'<p>Konten tambahan</p>'}
+        html:{html:'<p>Konten tambahan</p>'}, google_map:{map_url:''}
     };
     const mediaById = {};
     const initialMediaByBlock = {};
@@ -448,7 +448,10 @@
         let html = '<div class="mb-3 rounded-xl bg-[#f5f0e7] p-3"><div class="text-xs font-bold text-emerald-900">' + escapeHtml(labels[block.type] || block.type) + '</div><div class="si-muted mt-1">Pengaturan mengikuti izin yang diberikan Master.</div></div>';
 
         if (canText) {
-            if (block.type === 'modal' && giftMethods.includes('bank')) {
+            if (block.type === 'google_map') {
+                html += field('Link Google Maps', 'map_url', content.map_url || '');
+                html += '<p class="si-muted mt-2">Tempel link dari menu Bagikan di Google Maps. Peta akan muncul otomatis pada undangan.</p>';
+            } else if (block.type === 'modal' && giftMethods.includes('bank')) {
                 const firstName = content.gift_person_1_name || 'Mempelai Wanita';
                 const secondName = content.gift_person_2_name || 'Mempelai Pria';
                 html += '<div class="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3"><div class="mb-2 text-sm font-bold text-emerald-950">Rekening ' + escapeHtml(firstName) + '</div>';
@@ -591,6 +594,9 @@
             const qrisCard=(src,name)=>'<div class="rounded-xl border border-amber-200 bg-white p-2 text-center shadow-sm">'+(src?'<img src="'+escapeHtml(src)+'" class="mx-auto aspect-square w-full rounded-lg object-contain" alt="QRIS '+name+'">':'<div class="flex aspect-square items-center justify-center rounded-lg bg-stone-50 text-xs text-stone-400">QRIS belum diunggah</div>')+'<div class="mt-2 text-sm font-semibold text-emerald-950">'+name+'</div></div>';
             const account=(name,number,bank)=>number?'<div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 py-2 text-sm"><span class="font-semibold text-emerald-950">'+name+'</span><span class="text-right text-stone-700">'+escapeHtml(number)+' - '+escapeHtml(bank||'Bank')+'</span></div>':'';
             body='<button type="button" class="inline-flex rounded-full bg-emerald-800 px-6 py-3 text-white">'+escapeHtml(c.trigger_text||'Kirim Hadiah')+'</button><div class="mt-3 rounded-2xl border border-amber-200 bg-gradient-to-br from-[#fffdf8] to-[#f5f0e7] p-4 shadow-sm"><strong class="font-serif text-xl text-emerald-950">'+escapeHtml(c.title||'Wedding Gift')+'</strong>'+(c.description?'<p class="mt-1 text-xs text-stone-500">'+escapeHtml(c.description)+'</p>':'')+(methods.includes('qris')?'<div class="mt-4 grid grid-cols-2 gap-3">'+qrisCard(q1,n1)+qrisCard(q2,n2)+'</div>':'')+(methods.includes('bank')?'<div class="mt-4 rounded-xl border border-amber-100 bg-white/80 px-3"><div class="py-2 text-xs font-bold uppercase tracking-widest text-stone-500">No. Rekening</div>'+account(n1,c.account_number_1,c.bank_1)+account(n2,c.account_number_2,c.bank_2)+'</div>':'')+'</div>';
+        } else if (type === 'google_map') {
+            const mapUrl = typeof c.map_url === 'string' ? c.map_url.trim() : '';
+            body = mapUrl ? '<div class="overflow-hidden rounded-2xl border border-stone-200 bg-stone-50"><iframe src="https://www.google.com/maps?q=' + encodeURIComponent(mapUrl) + '&output=embed" title="Lokasi acara pada Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:300px;border:0"></iframe><a class="block px-3 py-2 text-center text-xs font-semibold text-emerald-800" href="' + escapeHtml(mapUrl) + '" target="_blank" rel="noopener noreferrer">Buka di Google Maps ↗</a></div>' : '<div class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-400">⌖ Link Google Maps belum ditambahkan</div>';
         } else if (type === 'heading') {
             const level = ['h1','h2','h3','h4'].includes(c.level) ? c.level : 'h2';
             body = '<' + level + ' class="inline-flex items-center font-serif ' + (level === 'h1' ? 'text-4xl md:text-5xl' : (level === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl')) + '" style="gap:' + Math.max(0,Math.min(40,Number((c.inline_icon||{}).gap)||8)) + 'px">' + renderInlineText(c,c.text || '') + '</' + level + '>';
