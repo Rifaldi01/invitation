@@ -65,8 +65,8 @@
 @if(in_array($type, ['section', 'card'], true))
     <style>
         #{{ $responsiveId }} { width: {{ $widthDesktop }}; max-width: {{ $maxWidth === 'none' ? '100%' : $maxWidth }}; }
-        @media (max-width: 1023px) { #{{ $responsiveId }} { width: {{ $widthTablet }}; } }
-        @media (max-width: 639px) { #{{ $responsiveId }} { width: {{ $widthMobile }}; } }
+        @media (max-width: 1023px) { #{{ $responsiveId }} { width: {{ $widthTablet }} !important; } }
+        @media (max-width: 639px) { #{{ $responsiveId }} { width: {{ $widthMobile }} !important; } }
     </style>
 @endif
 <section id="{{ $responsiveId }}" class="si-render-block si-block-{{ $type }}" data-block-id="{{ $block['id'] ?? '' }}" data-background-image="{{ $backgroundImageUrl ?? '' }}" style="{{ $inlineStyle }}">
