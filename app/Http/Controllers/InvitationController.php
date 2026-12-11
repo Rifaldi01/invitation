@@ -438,12 +438,11 @@ class InvitationController extends Controller
                                 // the normal maps.app.goo.gl link. The public iframe receives the final URL.
                                 if ($validShortHost) {
                                     $resolvedMapUrl = $this->resolveGoogleMapsShortLink($mapUrl);
-                                    if (! $resolvedMapUrl) {
-                                        throw ValidationException::withMessages([
-                                            'blocks_json' => 'Link Google Maps tidak dapat dibaca. Pastikan link dapat dibuka publik, lalu coba simpan kembali.',
-                                        ]);
+                                    // Keep the original short URL when Google blocks server-side expansion.
+                                    // The public iframe can still follow the short-link redirect in the visitor's browser.
+                                    if ($resolvedMapUrl) {
+                                        $mapUrl = $resolvedMapUrl;
                                     }
-                                    $mapUrl = $resolvedMapUrl;
                                 }
                             }
                             $content[$key] = Str::limit($mapUrl, 2000, '');
