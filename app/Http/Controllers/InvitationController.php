@@ -170,6 +170,25 @@ class InvitationController extends Controller
             abort(403, 'Master belum mengizinkan penambahan atau penggantian media jenis ini.');
         }
 
+        if ($purpose === 'gallery') {
+            $targetId = (string) $request->input('block_id', '');
+            $findTarget = function (array $blocks) use (&$findTarget, $targetId): ?array {
+                foreach ($blocks as $candidate) {
+                    if (! is_array($candidate)) continue;
+                    if ((string) ($candidate['id'] ?? '') === $targetId) return $candidate;
+                    $nested = $findTarget(is_array($candidate['children'] ?? null) ? $candidate['children'] : []);
+                    if ($nested !== null) return $nested;
+                }
+                return null;
+            };
+            $target = $findTarget($uploadBlocks);
+            abort_unless($target && ($target['type'] ?? '') === 'gallery', 422, 'Blok galeri tidak ditemukan.');
+            $targetContent = is_array($target['content'] ?? null) ? $target['content'] : [];
+            $maxImages = max(1, min(30, (int) ($targetContent['max_images'] ?? 5)));
+            $currentImages = is_array($targetContent['items'] ?? null) ? count($targetContent['items']) : 0;
+            abort_if($currentImages >= $maxImages, 422, 'Batas maksimal '.$maxImages.' foto untuk galeri ini sudah tercapai.');
+        }
+
         $rules = match ($purpose) {
             'gift_qris_1', 'gift_qris_2', 'image', 'gallery' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'audio' => ['required', 'file', 'mimes:mp3,wav,ogg,m4a,aac', 'max:51200'],
