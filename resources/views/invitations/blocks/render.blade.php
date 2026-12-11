@@ -130,7 +130,7 @@
                 $mapHost = strtolower((string) (is_array($mapParts) ? ($mapParts['host'] ?? '') : ''));
                 $mapPath = is_array($mapParts) ? (string) ($mapParts['path'] ?? '') : '';
                 $validMapUrl = filter_var($mapUrl, FILTER_VALIDATE_URL)
-                    && in_array($mapHost, ['google.com', 'www.google.com', 'maps.google.com'], true)
+                    && in_array($mapHost, ['google.com', 'www.google.com', 'maps.google.com', 'google.co.id', 'www.google.co.id', 'maps.google.co.id'], true)
                     && ($mapPath === '/' || str_starts_with($mapPath, '/maps'));
                 $mapQuery = '';
                 if ($validMapUrl) {
@@ -153,6 +153,10 @@
                     $mapEmbedUrl = $mapUrl;
                 } elseif ($validMapUrl && $mapQuery !== '') {
                     $mapEmbedUrl = 'https://www.google.com/maps?q='.rawurlencode($mapQuery).'&output=embed';
+                } elseif ($validMapUrl && str_starts_with($mapPath, '/maps')) {
+                    // Preserve canonical Maps parameters (for example cid or api=1)
+                    // when the destination URL does not contain a simple q/query value.
+                    $mapEmbedUrl = $mapUrl.(str_contains($mapUrl, '?') ? '&' : '?').'output=embed';
                 }
             @endphp
             @if($mapEmbedUrl)
