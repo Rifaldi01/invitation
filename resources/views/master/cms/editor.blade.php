@@ -78,7 +78,7 @@
                                 ['button','▰','Button','button'],
                                 ['button','↗','Link Button','link-button'],
                                 ['button','♡','Heart Button','heart-button'],
-                                ['icon','✦','Icon','icon'],
+                                ['heading','✦','Label / Eyebrow','label'],
                                 ['divider','―','Divider','divider'],
                                 ['divider','┄','Dotted Divider','dotted-divider'],
                                 ['spacer','↕','Spacer','spacer'],
