@@ -612,7 +612,7 @@
             const galleryShapeCss = galleryShape === 'circle' ? 'width:100%;height:auto;aspect-ratio:1;border-radius:50%;' : (galleryShape === 'square' ? 'width:100%;height:auto;aspect-ratio:1;border-radius:0;' : (galleryShape === 'extra-rounded' ? 'height:12rem;border-radius:24px;' : 'height:12rem;border-radius:12px;'));
             const images = items.map(function (item, i) {
                 const src = (item.media_id && mediaById[item.media_id]) || ((initialGalleryByBlock[block.id] || [])[i]) || '';
-                return src ? '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(item.alt || '') + '" class="h-48 w-full object-cover" style="' + galleryShapeCss + '">' : '';
+                return src ? '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(item.alt || '') + '" class="w-full object-cover" style="' + galleryShapeCss + '">' : '';
             }).join('');
             body = '<div class="mx-auto grid max-w-2xl grid-cols-2 gap-3">' + images + '</div>';
         } else if (type === 'button') {
