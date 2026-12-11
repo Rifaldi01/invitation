@@ -151,10 +151,10 @@ class InvitationController extends Controller
         abort_unless($invitation->user_id === $request->user()->id, 403);
 
         $purpose = $request->input('purpose');
-        abort_unless(in_array($purpose, ['image', 'gallery', 'audio', 'video', 'file', 'gift_qris'], true), 422, 'Jenis media tidak valid.');
+        abort_unless(in_array($purpose, ['image', 'gallery', 'audio', 'video', 'file', 'gift_qris_1', 'gift_qris_2'], true), 422, 'Jenis media tidak valid.');
 
         $allowedBlockTypes = match ($purpose) {
-            'gift_qris' => ['modal'],
+            'gift_qris_1', 'gift_qris_2' => ['modal'],
             'image', 'gallery' => ['image', 'gallery'],
             'audio' => ['audio'],
             'video' => ['video'],
@@ -171,7 +171,7 @@ class InvitationController extends Controller
         }
 
         $rules = match ($purpose) {
-            'gift_qris', 'image', 'gallery' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
+            'gift_qris_1', 'gift_qris_2', 'image', 'gallery' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'audio' => ['required', 'file', 'mimes:mp3,wav,ogg,m4a,aac', 'max:51200'],
             'video' => ['required', 'file', 'mimes:mp4,webm,mov', 'max:51200'],
             'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx', 'max:20480'],
@@ -179,7 +179,7 @@ class InvitationController extends Controller
 
         $validated = $request->validate(['file' => $rules]);
         $file = $validated['file'];
-        $fileType = in_array($purpose, ['gift_qris', 'gallery'], true) ? 'image' : ($purpose === 'file' ? 'document' : $purpose);
+        $fileType = in_array($purpose, ['gift_qris_1', 'gift_qris_2', 'gallery'], true) ? 'image' : ($purpose === 'file' ? 'document' : $purpose);
         $path = $file->store('invitations/'.$invitation->id.'/'.$fileType, 'public');
 
         $media = CmsMedia::create([
@@ -244,7 +244,7 @@ class InvitationController extends Controller
             $permissions = is_array($block['permissions'] ?? null) ? $block['permissions'] : [];
             $type = $block['type'] ?? '';
 
-            $mediaPermission = ($purpose === 'gift_qris' && $type === 'modal' && in_array('qris', is_array($block['content']['allowed_methods'] ?? null) ? $block['content']['allowed_methods'] : ['qris','bank'], true)) || ($permissions['user_can_replace_image'] ?? in_array($type, ['image', 'gallery', 'audio', 'video', 'file'], true));
+            $mediaPermission = (in_array($purpose, ['gift_qris_1', 'gift_qris_2'], true) && $type === 'modal' && in_array('qris', is_array($block['content']['allowed_methods'] ?? null) ? $block['content']['allowed_methods'] : ['qris','bank'], true)) || ($permissions['user_can_replace_image'] ?? in_array($type, ['image', 'gallery', 'audio', 'video', 'file'], true));
             if ($mediaPermission === true && in_array($type, $allowedBlockTypes, true)) {
                 return true;
             }
@@ -373,7 +373,7 @@ class InvitationController extends Controller
             if (((($permissions['user_can_edit_text'] ?? true) === true) || $giftBankEnabled)
                 && ! in_array(($block['type'] ?? ''), ['section', 'container', 'row', 'column', 'card', 'columns', 'divider', 'spacer'], true)) {
                 $editableContentKeys = match ($block['type'] ?? '') {
-                    'modal' => $giftBankEnabled ? ['account_number'] : [],
+                    'modal' => $giftBankEnabled ? ['account_number_1', 'bank_1', 'account_number_2', 'bank_2'] : [],
                     'heading' => ['text'],
                     'paragraph', 'html' => ['html'],
                     'image' => ['alt', 'caption'],
@@ -393,6 +393,17 @@ class InvitationController extends Controller
             }
 
             $mediaPermission = (($block['type'] ?? '') === 'modal' && in_array('qris', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true)) || ($permissions['user_can_replace_image'] ?? in_array(($block['type'] ?? ''), ['image', 'gallery', 'audio', 'video', 'file'], true));
+            if (($block['type'] ?? '') === 'modal' && in_array('qris', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true)) {
+                foreach (['qris_media_id_1', 'qris_media_id_2'] as $giftMediaKey) {
+                    if (array_key_exists($giftMediaKey, $submittedContent)) {
+                        $giftMediaId = is_numeric($submittedContent[$giftMediaKey]) ? (int) $submittedContent[$giftMediaKey] : null;
+                        if ($giftMediaId && ! $this->userCanUseMedia($giftMediaId, $userId)) {
+                            throw ValidationException::withMessages(['blocks_json' => 'Media QRIS tidak ditemukan atau bukan milik akun Anda.']);
+                        }
+                        $content[$giftMediaKey] = $giftMediaId;
+                    }
+                }
+            }
             if ($mediaPermission === true) {
                 if (array_key_exists('media_id', $submittedContent)) {
                     $mediaId = is_numeric($submittedContent['media_id']) ? (int) $submittedContent['media_id'] : null;
@@ -407,10 +418,16 @@ class InvitationController extends Controller
                 }
             }
 
-            if (($block['type'] ?? '') === 'modal' && $giftBankEnabled
-                && trim((string) ($content['account_number'] ?? '')) !== ''
-                && ! preg_match('/^[0-9.\\- ]{5,40}$/', (string) $content['account_number'])) {
-                throw ValidationException::withMessages(['blocks_json' => 'Nomor rekening hanya boleh berisi angka, spasi, titik, atau tanda hubung (5–40 karakter).']);
+            if (($block['type'] ?? '') === 'modal' && $giftBankEnabled) {
+                foreach (['account_number_1', 'account_number_2'] as $accountKey) {
+                    $accountValue = trim((string) ($content[$accountKey] ?? ''));
+                    if ($accountValue !== '' && ! preg_match('/^[0-9.\\- ]{5,40}$/', $accountValue)) {
+                        throw ValidationException::withMessages(['blocks_json' => 'Nomor rekening hanya boleh berisi angka, spasi, titik, atau tanda hubung (5–40 karakter).']);
+                    }
+                }
+                foreach (['bank_1', 'bank_2'] as $bankKey) {
+                    $content[$bankKey] = Str::limit(trim((string) ($content[$bankKey] ?? '')), 60, '');
+                }
             }
 
             $style = is_array($block['style'] ?? null) ? $block['style'] : [];
