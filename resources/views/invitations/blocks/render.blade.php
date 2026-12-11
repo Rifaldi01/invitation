@@ -24,6 +24,15 @@
         $iconClass = 'fa-solid fa-heart';
     }
     $iconSize = is_numeric($content['size'] ?? null) ? max(12, min(240, (int) $content['size'])) : 48;
+    $inlineIcon = is_array($content['inline_icon'] ?? null) ? $content['inline_icon'] : [];
+    $inlineIconEnabled = ($inlineIcon['enabled'] ?? false) === true;
+    $inlineIconClass = is_string($inlineIcon['class'] ?? null) && preg_match('/^fa-(solid|regular|brands) fa-[a-z0-9-]+$/', $inlineIcon['class']) ? $inlineIcon['class'] : 'fa-solid fa-heart';
+    $inlineIconSize = is_numeric($inlineIcon['size'] ?? null) ? max(10, min(80, (int) $inlineIcon['size'])) : 18;
+    $inlineIconGap = is_numeric($inlineIcon['gap'] ?? null) ? max(0, min(40, (int) $inlineIcon['gap'])) : 8;
+    $inlineIconColor = is_string($inlineIcon['color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $inlineIcon['color']) ? $inlineIcon['color'] : 'currentColor';
+    $inlineIconPosition = ($inlineIcon['position'] ?? 'left') === 'right' ? 'right' : 'left';
+    $inlineIconHtml = $inlineIconEnabled ? '<i class="'.e($inlineIconClass).'" style="font-size:'.$inlineIconSize.'px;color:'.e($inlineIconColor).';line-height:1" aria-hidden="true"></i>' : '';
+    $renderInlineIcon = fn (string $text) => $inlineIconEnabled ? ($inlineIconPosition === 'left' ? $inlineIconHtml.$text : $text.$inlineIconHtml) : $text;
 @endphp
 <section class="si-render-block si-block-{{ $type }}" data-block-id="{{ $block['id'] ?? '' }}" style="{{ $inlineStyle }}">
     @switch($type)
@@ -54,7 +63,7 @@
             @break
         @case('heading')
             @php $level = in_array($content['level'] ?? 'h2', ['h1','h2','h3','h4'], true) ? $content['level'] : 'h2'; @endphp
-            <{{ $level }} class="font-serif {{ $level === 'h1' ? 'text-4xl md:text-5xl' : ($level === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl') }}">{{ $content['text'] ?? '' }}</{{ $level }}>
+            <{{ $level }} class="inline-flex items-center font-serif {{ $level === 'h1' ? 'text-4xl md:text-5xl' : ($level === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl') }}" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['text'] ?? '')) !!}</{{ $level }}>
             @break
         @case('paragraph')
             <div class="prose mx-auto max-w-none leading-8">{!! $renderer->safeHtml($content['html'] ?? '') !!}</div>
@@ -69,11 +78,11 @@
             @if($mediaUrl)<video controls playsinline preload="metadata" class="mx-auto max-h-[550px] w-full rounded-2xl"><source src="{{ $mediaUrl }}">Browser Anda tidak mendukung pemutar video.</video>@endif
             @break
         @case('file')
-            @if($mediaUrl)<a href="{{ $mediaUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-full bg-emerald-800 px-6 py-3 text-white">{{ $content['label'] ?? 'Unduh file' }}</a>@endif
+            @if($mediaUrl)<a href="{{ $mediaUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-full bg-emerald-800 px-6 py-3 text-white" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['label'] ?? 'Unduh file')) !!}</a>@endif
             @break
         @case('button')
             @php $buttonUrl = is_string($content['url'] ?? null) && filter_var($content['url'], FILTER_VALIDATE_URL) ? $content['url'] : '#'; @endphp
-            <a href="{{ $buttonUrl }}" @if($buttonUrl !== '#') target="_blank" rel="noopener noreferrer" @endif class="inline-flex rounded-full bg-emerald-800 px-6 py-3 text-white">{{ $content['text'] ?? 'Selengkapnya' }}</a>
+            <a href="{{ $buttonUrl }}" @if($buttonUrl !== '#') target="_blank" rel="noopener noreferrer" @endif class="inline-flex items-center rounded-full bg-emerald-800 px-6 py-3 text-white" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['text'] ?? 'Selengkapnya')) !!}</a>
             @break
         @case('quote')
             <blockquote class="mx-auto max-w-xl border-l-4 border-amber-300 pl-5 text-left text-xl italic">“{{ $content['text'] ?? '' }}”@if(!empty($content['author']))<footer class="mt-2 text-sm not-italic text-stone-500">{{ $content['author'] }}</footer>@endif</blockquote>
