@@ -123,6 +123,38 @@
             </span>
 
             @break
+        @case('google_map')
+            @php
+                $mapUrl = trim((string) ($content['map_url'] ?? ''));
+                $mapParts = $mapUrl !== '' ? parse_url($mapUrl) : false;
+                $mapHost = strtolower((string) (is_array($mapParts) ? ($mapParts['host'] ?? '') : ''));
+                $mapPath = is_array($mapParts) ? (string) ($mapParts['path'] ?? '') : '';
+                $validGoogleHost = in_array($mapHost, ['google.com', 'www.google.com', 'maps.google.com'], true)
+                    && str_starts_with($mapPath, '/maps');
+                $validShortHost = in_array($mapHost, ['maps.app.goo.gl', 'goo.gl'], true);
+                $validMapUrl = filter_var($mapUrl, FILTER_VALIDATE_URL) && ($validGoogleHost || $validShortHost);
+                $mapQuery = '';
+                if ($validMapUrl) {
+                    if (preg_match('/!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/', $mapUrl, $coordinates)) {
+                        $mapQuery = $coordinates[1].','.$coordinates[2];
+                    } elseif (preg_match('~/maps/place/([^/?]+)~', $mapPath, $place)) {
+                        $mapQuery = rawurldecode($place[1]);
+                    } else {
+                        $mapQuery = $mapUrl;
+                    }
+                }
+                $mapEmbedUrl = $validMapUrl && $mapQuery !== ''
+                    ? (str_contains($mapUrl, '/maps/embed') ? $mapUrl : 'https://www.google.com/maps?q='.rawurlencode($mapQuery).'&output=embed')
+                    : null;
+            @endphp
+            @if($mapEmbedUrl)
+                <div class="overflow-hidden rounded-2xl border border-stone-200 bg-stone-50 shadow-sm">
+                    <iframe src="{{ $mapEmbedUrl }}" title="Lokasi acara pada Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="block w-full border-0" style="height:360px" allowfullscreen></iframe>
+                    <a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer" class="block px-4 py-3 text-center text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50">Buka di Google Maps ↗</a>
+                </div>
+            @endif
+
+            @break
         @case('heading')
             <{{ $headingLevel }} class="inline-flex items-center font-serif {{ $headingLevel === 'h1' ? 'text-4xl md:text-5xl' : ($headingLevel === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl') }}" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['text'] ?? '')) !!}</{{ $headingLevel }}>
 
