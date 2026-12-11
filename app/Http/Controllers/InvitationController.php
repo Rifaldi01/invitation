@@ -367,10 +367,13 @@ class InvitationController extends Controller
             $content = is_array($block['content'] ?? null) ? $block['content'] : [];
             $submittedContent = is_array($submittedBlock['content'] ?? null) ? $submittedBlock['content'] : [];
 
-            if (($permissions['user_can_edit_text'] ?? true) === true
+            $giftBankEnabled = ($block['type'] ?? '') === 'modal'
+                && in_array('bank', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris', 'bank'], true);
+
+            if (((($permissions['user_can_edit_text'] ?? true) === true) || $giftBankEnabled)
                 && ! in_array(($block['type'] ?? ''), ['section', 'container', 'row', 'column', 'card', 'columns', 'divider', 'spacer'], true)) {
                 $editableContentKeys = match ($block['type'] ?? '') {
-                    'modal' => array_values(array_merge(['trigger_text', 'title', 'description'], in_array('bank', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true) ? ['bank_name', 'account_number', 'account_holder'] : [])),
+                    'modal' => $giftBankEnabled ? ['account_number'] : [],
                     'heading' => ['text'],
                     'paragraph', 'html' => ['html'],
                     'image' => ['alt', 'caption'],
@@ -404,12 +407,10 @@ class InvitationController extends Controller
                 }
             }
 
-            if (($block['type'] ?? '') === 'modal' && in_array('bank', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true)) {
-                $bankValues = [$content['bank_name'] ?? '', $content['account_number'] ?? '', $content['account_holder'] ?? ''];
-                $filledBankValues = count(array_filter($bankValues, fn ($value) => trim((string) $value) !== ''));
-                if ($filledBankValues > 0 && $filledBankValues !== 3) {
-                    throw ValidationException::withMessages(['blocks_json' => 'Lengkapi nama bank, nomor rekening, dan nama pemilik rekening.']);
-                }
+            if (($block['type'] ?? '') === 'modal' && $giftBankEnabled
+                && trim((string) ($content['account_number'] ?? '')) !== ''
+                && ! preg_match('/^[0-9.\\- ]{5,40}$/', (string) $content['account_number'])) {
+                throw ValidationException::withMessages(['blocks_json' => 'Nomor rekening hanya boleh berisi angka, spasi, titik, atau tanda hubung (5–40 karakter).']);
             }
 
             $style = is_array($block['style'] ?? null) ? $block['style'] : [];
