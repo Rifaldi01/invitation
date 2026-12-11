@@ -243,9 +243,18 @@ class InvitationController extends Controller
 
             $permissions = is_array($block['permissions'] ?? null) ? $block['permissions'] : [];
             $type = $block['type'] ?? '';
+            $content = is_array($block['content'] ?? null) ? $block['content'] : '';
 
-            $mediaPermission = (in_array($purpose, ['gift_qris_1', 'gift_qris_2'], true) && $type === 'modal' && in_array('qris', is_array($block['content']['allowed_methods'] ?? null) ? $block['content']['allowed_methods'] : ['qris','bank'], true)) || ($permissions['user_can_replace_image'] ?? in_array($type, ['image', 'gallery', 'audio', 'video', 'file'], true));
-            if ($mediaPermission === true && in_array($type, $allowedBlockTypes, true)) {
+            if (in_array($purpose, ['gift_qris_1', 'gift_qris_2'], true)) {
+                $giftMethods = is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris', 'bank'];
+                $allowed = $type === 'modal' && in_array('modal', $allowedBlockTypes, true) && in_array('qris', $giftMethods, true);
+            } else {
+                $allowed = $type === $purpose
+                    && in_array($type, $allowedBlockTypes, true)
+                    && (($permissions['user_can_replace_image'] ?? true) === true);
+            }
+
+            if ($allowed) {
                 return true;
             }
 
