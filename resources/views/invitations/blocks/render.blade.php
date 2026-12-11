@@ -130,8 +130,10 @@
                 $mapHost = strtolower((string) (is_array($mapParts) ? ($mapParts['host'] ?? '') : ''));
                 $mapPath = is_array($mapParts) ? (string) ($mapParts['path'] ?? '') : '';
                 $validMapUrl = filter_var($mapUrl, FILTER_VALIDATE_URL)
-                    && in_array($mapHost, ['google.com', 'www.google.com', 'maps.google.com', 'google.co.id', 'www.google.co.id', 'maps.google.co.id'], true)
-                    && ($mapPath === '/' || str_starts_with($mapPath, '/maps'));
+                    && (
+                        (in_array($mapHost, ['google.com', 'www.google.com', 'maps.google.com', 'google.co.id', 'www.google.co.id', 'maps.google.co.id'], true) && ($mapPath === '/' || str_starts_with($mapPath, '/maps')))
+                        || in_array($mapHost, ['maps.app.goo.gl', 'goo.gl'], true)
+                    );
                 $mapQuery = '';
                 if ($validMapUrl) {
                     $mapParameters = [];
@@ -149,7 +151,10 @@
                     }
                 }
                 $mapEmbedUrl = null;
-                if ($validMapUrl && str_starts_with($mapPath, '/maps/embed')) {
+                if ($validMapUrl && in_array($mapHost, ['maps.app.goo.gl', 'goo.gl'], true)) {
+                    // Let the visitor's browser follow Google's short-link redirect.
+                    $mapEmbedUrl = $mapUrl;
+                } elseif ($validMapUrl && str_starts_with($mapPath, '/maps/embed')) {
                     $mapEmbedUrl = $mapUrl;
                 } elseif ($validMapUrl && $mapQuery !== '') {
                     $mapEmbedUrl = 'https://www.google.com/maps?q='.rawurlencode($mapQuery).'&output=embed';
