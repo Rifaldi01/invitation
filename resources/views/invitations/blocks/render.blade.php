@@ -14,6 +14,23 @@
         if (isset($style[$key]) && is_string($style[$key]) && !preg_match('/[<>;{}]/', $style[$key])) $css[] = $property.':'.$style[$key];
     }
     $inlineStyle = implode(';', $css);
+    $responsiveId = 'si-responsive-'.preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($block['id'] ?? uniqid()));
+    $responsiveWidth = function ($value, $default = '100%') {
+        $allowed = ['auto', '100%', '95%', '90%', '85%', '80%', '75%', '66.6667%', '50%', '1200px', '1100px', '960px', '800px', '720px', '640px', '540px', '480px'];
+        return is_string($value) && in_array($value, $allowed, true) ? $value : $default;
+    };
+    $widthDesktop = $responsiveWidth($style['widthDesktop'] ?? null);
+    $widthTablet = $responsiveWidth($style['widthTablet'] ?? null);
+    $widthMobile = $responsiveWidth($style['widthMobile'] ?? null);
+    $maxWidth = in_array($style['maxWidth'] ?? '1200px', ['none', '1200px', '1100px', '960px', '800px', '720px', '640px', '540px', '480px'], true) ? ($style['maxWidth'] ?? '1200px') : '1200px';
+    $widthAlign = in_array($style['widthAlign'] ?? 'center', ['left', 'center', 'right'], true) ? ($style['widthAlign'] ?? 'center') : 'center';
+    if (in_array($type, ['section', 'card'], true)) {
+        $css[] = 'width:'.$widthDesktop;
+        $css[] = 'max-width:'.($maxWidth === 'none' ? '100%' : $maxWidth);
+        $css[] = 'margin-left:'.($widthAlign === 'right' ? 'auto' : ($widthAlign === 'center' ? 'auto' : '0'));
+        $css[] = 'margin-right:'.($widthAlign === 'left' ? 'auto' : ($widthAlign === 'center' ? 'auto' : '0'));
+        $inlineStyle = implode(';', $css);
+    }
     $mediaId = isset($content['media_id']) ? (int) $content['media_id'] : null;
     $mediaUrl = $renderer->mediaUrl($mediaId) ?: ($content['url'] ?? null);
     if (!is_string($mediaUrl) || trim($mediaUrl) === '') $mediaUrl = null;
@@ -45,7 +62,14 @@
     $inlineIconHtml = $inlineIconEnabled ? '<i class="'.e($inlineIconClass).'" style="font-size:'.$inlineIconSize.'px;color:'.e($inlineIconColor).';line-height:1" aria-hidden="true"></i>' : '';
     $renderInlineIcon = fn (string $text) => $inlineIconEnabled ? ($inlineIconPosition === 'left' ? $inlineIconHtml.$text : $text.$inlineIconHtml) : $text;
 @endphp
-<section class="si-render-block si-block-{{ $type }}" data-block-id="{{ $block['id'] ?? '' }}" data-background-image="{{ $backgroundImageUrl ?? '' }}" style="{{ $inlineStyle }}">
+@if(in_array($type, ['section', 'card'], true))
+    <style>
+        #{{ $responsiveId }} { width: {{ $widthDesktop }}; max-width: {{ $maxWidth === 'none' ? '100%' : $maxWidth }}; }
+        @media (max-width: 1023px) { #{{ $responsiveId }} { width: {{ $widthTablet }}; } }
+        @media (max-width: 639px) { #{{ $responsiveId }} { width: {{ $widthMobile }}; } }
+    </style>
+@endif
+<section id="{{ $responsiveId }}" class="si-render-block si-block-{{ $type }}" data-block-id="{{ $block['id'] ?? '' }}" data-background-image="{{ $backgroundImageUrl ?? '' }}" style="{{ $inlineStyle }}">
     @switch($type)
         @case('section')
         @case('container')
