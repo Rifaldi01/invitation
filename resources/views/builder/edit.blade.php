@@ -363,6 +363,7 @@
     const mediaById = {};
     const initialMediaByBlock = {};
     const initialGalleryByBlock = {};
+    const initialBackgroundByBlock = {};
     let selectedId = null;
     let pendingUpload = null;
     let activeUploadPromise = Promise.resolve();
@@ -533,6 +534,18 @@
             html += '<button type="button" data-clear-image class="mt-3 w-full rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">Hapus gambar yang dipilih</button>';
         }
 
+        const canChangeBackground = ['section','card'].includes(block.type) && permissions.user_can_change_background === true;
+        if (canChangeBackground) {
+            html += '<div class="mt-3 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3"><div class="text-xs font-bold text-emerald-950">Background '+escapeHtml(labels[block.type])+'</div>';
+            html += '<label class="si-label">Warna background</label><input class="h-10 w-full rounded-lg border border-stone-300 p-1" type="color" data-style="backgroundColor" value="'+escapeHtml(style.backgroundColor || '#ffffff')+'">';
+            html += '<label class="si-label">Ukuran gambar</label><select class="si-field" data-style="backgroundSize"><option value="cover" '+((style.backgroundSize||'cover')==='cover'?'selected':'')+'>Cover</option><option value="contain" '+(style.backgroundSize==='contain'?'selected':'')+'>Contain</option><option value="auto" '+(style.backgroundSize==='auto'?'selected':'')+'>Asli</option></select>';
+            html += '<label class="si-label">Posisi gambar</label><select class="si-field" data-style="backgroundPosition">'+[['center','Tengah'],['top','Atas'],['bottom','Bawah'],['left','Kiri'],['right','Kanan'],['center top','Tengah atas'],['center bottom','Tengah bawah']].map(function(x){return '<option value="'+x[0]+'" '+((style.backgroundPosition||'center')===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>';
+            html += '<label class="si-label">Pengulangan</label><select class="si-field" data-style="backgroundRepeat">'+[['no-repeat','Tidak diulang'],['repeat','Ulangi'],['repeat-x','Horizontal'],['repeat-y','Vertikal']].map(function(x){return '<option value="'+x[0]+'" '+((style.backgroundRepeat||'no-repeat')===x[0]?'selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>';
+            html += uploadControl(block.type === 'section' ? 'section_background' : 'card_background', 'Gambar background', false);
+            if (style.background_image_media_id) html += '<button type="button" data-clear-background class="mt-2 w-full rounded-lg border border-rose-200 px-3 py-2 text-xs text-rose-700">Hapus gambar background</button>';
+            html += '<p class="si-muted mt-2">Anda dapat mengganti warna atau mengunggah gambar background. Tata letak tetap mengikuti Master.</p></div>';
+        }
+
         if (permissions.user_can_change_color === true && !layoutTypes.includes(block.type)) {
             html += '<label class="si-label">Warna teks</label><input class="h-10 w-full rounded-lg border border-stone-300 p-1" type="color" data-style="color" value="' + escapeHtml(style.color || '#444444') + '">';
         }
@@ -540,7 +553,7 @@
             html += '<label class="si-label">Perataan</label><select class="si-field" data-style="align">' + [['left','Kiri'],['center','Tengah'],['right','Kanan'],['justify','Rata kiri-kanan']].map(function (pair) { return '<option value="' + pair[0] + '" ' + ((style.align || 'center') === pair[0] ? 'selected' : '') + '>' + pair[1] + '</option>'; }).join('') + '</select>';
         }
 
-        if (!canText && !canMedia && permissions.user_can_change_color !== true && permissions.user_can_change_alignment !== true) {
+        if (!canText && !canMedia && permissions.user_can_change_color !== true && permissions.user_can_change_alignment !== true && !canChangeBackground) {
             html += '<p class="mt-3 rounded-lg bg-stone-50 p-3 text-xs text-stone-500">' +
                 (layoutTypes.includes(block.type) ? 'Struktur dan tata letak bagian ini dikelola oleh Master.' : 'Master mengunci pengeditan komponen ini.') +
                 '</p>';
@@ -548,6 +561,8 @@
 
         inspectorTitle.textContent = labels[block.type] || block.type;
         inspector.innerHTML = html;
+        const clearBackgroundButton = inspector.querySelector('[data-clear-background]');
+        if (clearBackgroundButton) clearBackgroundButton.addEventListener('click', function () { block.style = block.style || {}; block.style.background_image_media_id = null; delete initialBackgroundByBlock[block.id]; notify('Gambar background dilepas. Simpan perubahan untuk menerapkan.'); renderInspector(); renderPreview(); });
         const clearImageButton = inspector.querySelector('[data-clear-image]');
         if (clearImageButton) clearImageButton.addEventListener('click', function () {
             if (!window.confirm('Hapus gambar dari undangan ini?')) return;
@@ -579,7 +594,7 @@
         });
         return template.innerHTML;
     }
-    function styleString(style) {
+    function styleString(style, blockId) {
         const map = {backgroundColor:'background-color',borderRadius:'border-radius',fontSize:'font-size',fontWeight:'font-weight',lineHeight:'line-height',letterSpacing:'letter-spacing',maxWidth:'max-width',minHeight:'min-height',gridTemplateColumns:'grid-template-columns',justifyContent:'justify-content',alignItems:'align-items',textTransform:'text-transform'};
         const result = [];
         const align = ['left','center','right','justify'].includes(style.align) ? style.align : 'center';
@@ -589,6 +604,9 @@
             const value = style[key];
             if (typeof value === 'string' && value && !/[<>;{}]/.test(value)) result.push((map[key] || key) + ':' + value);
         });
+        const backgroundUrl = (style.background_image_media_id && mediaById[style.background_image_media_id]) || initialBackgroundByBlock[blockId] || '';
+        if (backgroundUrl && /^https?:\/\//i.test(backgroundUrl)) result.push('background-image:url('+backgroundUrl+')');
+        ['backgroundSize','backgroundPosition','backgroundRepeat'].forEach(function (key) { const value=style[key]; if (typeof value==='string' && /^(cover|contain|auto|center|top|bottom|left|right|center top|center bottom|no-repeat|repeat|repeat-x|repeat-y)$/.test(value)) result.push(key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())+':'+value); });
         return result.join(';');
     }
     function mediaUrl(block, index) {
@@ -657,7 +675,7 @@
         } else if (type === 'countdown') {
             body = '<div><p class="inline-flex items-center font-serif text-2xl" style="gap:' + Math.max(0,Math.min(40,Number((c.inline_icon||{}).gap)||8)) + 'px">' + renderInlineText(c,c.label || 'Menuju hari bahagia') + '</p>' + (c.date ? '<time>' + escapeHtml(c.date) + '</time>' : '') + '</div>';
         }
-        return '<section class="si-render-block si-block-' + escapeHtml(type) + '" data-block-id="' + escapeHtml(block.id) + '" style="' + styleString(block.style || {}) + '">' + body + '</section>';
+        return '<section class="si-render-block si-block-' + escapeHtml(type) + '" data-block-id="' + escapeHtml(block.id) + '" data-background-image="' + escapeHtml((style.background_image_media_id && mediaById[style.background_image_media_id]) || initialBackgroundByBlock[block.id] || '') + '" style="' + styleString(style, block.id) + '">' + body + '</section>';
     }
     function captureInitialMedia() {
         document.querySelectorAll('#invitation-preview-content [data-block-id]').forEach(function (element) {
@@ -666,6 +684,8 @@
             const media = element.querySelector('audio source,video source');
             const image = element.querySelector(':scope > figure img');
             const giftImage = element.querySelector('dialog img[alt="QRIS untuk hadiah"]');
+            const backgroundImage = element.dataset.backgroundImage || '';
+            if (backgroundImage) initialBackgroundByBlock[id] = backgroundImage;
             if (image) initialMediaByBlock[id] = image.src;
             else if (giftImage) initialMediaByBlock[id] = giftImage.src;
             else if (media) initialMediaByBlock[id] = media.src;
@@ -716,6 +736,10 @@
                         block.content.qris_media_id_1 = result.id;
                     } else if (purpose === 'gift_qris_2') {
                         block.content.qris_media_id_2 = result.id;
+                    } else if (purpose === 'section_background' || purpose === 'card_background') {
+                        block.style = block.style || {};
+                        block.style.background_image_media_id = result.id;
+                        initialBackgroundByBlock[block.id] = result.url;
                     } else {
                         block.content.media_id = result.id;
                     }
@@ -948,7 +972,7 @@
             const found = selectedId ? findBlock(selectedId) : null;
             if (!found) return;
             pendingUpload = {purpose:uploadButton.dataset.upload, block:found.block};
-            filePicker.accept = pendingUpload.purpose === 'image' || pendingUpload.purpose === 'gallery' || pendingUpload.purpose.startsWith('gift_qris_')
+            filePicker.accept = pendingUpload.purpose === 'image' || pendingUpload.purpose === 'gallery' || pendingUpload.purpose.endsWith('_background') || pendingUpload.purpose.startsWith('gift_qris_')
                 ? 'image/jpeg,image/png,image/webp,image/gif'
                 : (pendingUpload.purpose === 'audio' ? 'audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac' : (pendingUpload.purpose === 'video' ? 'video/mp4,video/webm,video/quicktime' : '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx'));
             filePicker.multiple = uploadButton.dataset.multiple === '1';
