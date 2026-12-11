@@ -7,8 +7,10 @@
     $headingLevel = in_array($content['level'] ?? 'h2', ['h1', 'h2', 'h3', 'h4'], true) ? ($content['level'] ?? 'h2') : 'h2';
     $buttonUrl = is_string($content['url'] ?? null) && filter_var($content['url'], FILTER_VALIDATE_URL) ? $content['url'] : '#';
     $color = is_string($style['color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $style['color']) ? $style['color'] : '#444444';
+    $backgroundImageUrl = isset($style['background_image_media_id']) ? $renderer->mediaUrl((int) $style['background_image_media_id']) : null;
     $css = ['text-align:'.$align, 'color:'.$color];
-    foreach (['background'=>'background','backgroundColor'=>'background-color','width'=>'width','maxWidth'=>'max-width','minHeight'=>'min-height','padding'=>'padding','margin'=>'margin','gap'=>'gap','borderRadius'=>'border-radius','fontSize'=>'font-size','fontWeight'=>'font-weight','lineHeight'=>'line-height','letterSpacing'=>'letter-spacing','textTransform'=>'text-transform','display'=>'display','gridTemplateColumns'=>'grid-template-columns','justifyContent'=>'justify-content','alignItems'=>'align-items'] as $key=>$property) {
+    if ($backgroundImageUrl) $css[] = 'background-image:url('.e($backgroundImageUrl).')';
+    foreach (['background'=>'background','backgroundColor'=>'background-color','width'=>'width','maxWidth'=>'max-width','minHeight'=>'min-height','padding'=>'padding','margin'=>'margin','gap'=>'gap','borderRadius'=>'border-radius','fontSize'=>'font-size','fontWeight'=>'font-weight','lineHeight'=>'line-height','letterSpacing'=>'letter-spacing','textTransform'=>'text-transform','display'=>'display','gridTemplateColumns'=>'grid-template-columns','justifyContent'=>'justify-content','alignItems'=>'align-items','backgroundSize'=>'background-size','backgroundPosition'=>'background-position','backgroundRepeat'=>'background-repeat'] as $key=>$property) {
         if (isset($style[$key]) && is_string($style[$key]) && !preg_match('/[<>;{}]/', $style[$key])) $css[] = $property.':'.$style[$key];
     }
     $inlineStyle = implode(';', $css);
@@ -43,7 +45,7 @@
     $inlineIconHtml = $inlineIconEnabled ? '<i class="'.e($inlineIconClass).'" style="font-size:'.$inlineIconSize.'px;color:'.e($inlineIconColor).';line-height:1" aria-hidden="true"></i>' : '';
     $renderInlineIcon = fn (string $text) => $inlineIconEnabled ? ($inlineIconPosition === 'left' ? $inlineIconHtml.$text : $text.$inlineIconHtml) : $text;
 @endphp
-<section class="si-render-block si-block-{{ $type }}" data-block-id="{{ $block['id'] ?? '' }}" style="{{ $inlineStyle }}">
+<section class="si-render-block si-block-{{ $type }}" data-block-id="{{ $block['id'] ?? '' }}" data-background-image="{{ $backgroundImageUrl ?? '' }}" style="{{ $inlineStyle }}">
     @switch($type)
         @case('section')
         @case('container')
