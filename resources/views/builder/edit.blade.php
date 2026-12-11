@@ -187,7 +187,7 @@
    try {
      const u = new URL(String(raw || '').trim());
      const host = u.hostname.toLowerCase();
-     if (!['google.com','www.google.com','maps.google.com'].includes(host) || !u.pathname.startsWith('/maps')) return '';
+     if (!['google.com','www.google.com','maps.google.com'].includes(host) || (u.pathname !== '/' && !u.pathname.startsWith('/maps'))) return '';
      if (u.pathname.startsWith('/maps/embed')) return u.href;
      let query = '';
      const data = u.href.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
