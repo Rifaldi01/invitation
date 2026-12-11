@@ -166,8 +166,8 @@
   inspector.querySelectorAll('[data-inline-choice]').forEach(choice=>choice.addEventListener('click',()=>{snapshot();b.content=b.content||{};b.content.inline_icon=b.content.inline_icon||{};b.content.inline_icon.class=choice.dataset.inlineChoice;b.content.inline_icon.enabled=true;draw();drawInspector();}));
   inspector.querySelectorAll('[data-inline-field],[data-inline="size"],[data-inline="gap"],[data-inline="color"]').forEach(el=>el.addEventListener('input',()=>{snapshot();b.content=b.content||{};b.content.inline_icon=b.content.inline_icon||{};const key=el.dataset.inlineField||el.dataset.inline;b.content.inline_icon[key]=el.type==='number'?(el.value===''?null:Number(el.value)):el.value;draw();}));
  $$('[data-icon-choice]',inspector).forEach(choice=>choice.addEventListener('click',()=>{snapshot();b.content=b.content||{};b.content.icon_library='fontawesome';b.content.icon_class=choice.dataset.iconChoice;b.content.aria_label=choice.title;inspector.querySelectorAll('[data-icon-choice]').forEach(button=>button.classList.toggle('border-emerald-700',button===choice));const selectedLabel=inspector.querySelector('[data-icon-selected]');if(selectedLabel)selectedLabel.textContent='Ikon terpilih: '+choice.title;draw();}));
- $('[data-content]',inspector).forEach(el=>el.addEventListener('input',()=>{snapshot();b.content=b.content||{};b.content[el.dataset.content]=el.type==='number'?(el.value===''?null:Number(el.value)):el.value;draw();}));
- $('[data-style]',inspector).forEach(el=>el.addEventListener('input',()=>{snapshot();b.style=b.style||{};b.style[el.dataset.style]=el.value;draw();}));
+ $$('[data-content]',inspector).forEach(el=>el.addEventListener('input',()=>{snapshot();b.content=b.content||{};b.content[el.dataset.content]=el.type==='number'?(el.value===''?null:Number(el.value)):el.value;draw();}));
+ $$('[data-style]',inspector).forEach(el=>el.addEventListener('input',()=>{snapshot();b.style=b.style||{};b.style[el.dataset.style]=el.value;draw();}));
  inspector.querySelector('[data-image-shape]')?.addEventListener('change',e=>{snapshot();b.style=b.style||{};b.style.imageShape=e.target.value;draw();drawInspector();});
  $$('[data-permission]',inspector).forEach(el=>el.addEventListener('change',()=>{snapshot();b.permissions=b.permissions||{};b.permissions[el.dataset.permission]=el.checked;}));
  $$('[data-allowed-block]',inspector).forEach(el=>el.addEventListener('change',()=>{snapshot();b.permissions=b.permissions||{};const list=Array.isArray(b.permissions.user_allowed_blocks)?b.permissions.user_allowed_blocks:[];b.permissions.user_allowed_blocks=el.checked?[...new Set([...list,el.dataset.allowedBlock])]:list.filter(x=>x!==el.dataset.allowedBlock); }));
@@ -175,13 +175,13 @@
  $('#duplicate-block').onclick=()=>{snapshot();const copy=JSON.parse(JSON.stringify(b));copy.id=uid();f.list.splice(f.list.indexOf(b)+1,0,copy);selected=copy.id;draw();drawInspector();};
  $('#delete-block').onclick=()=>{if(!confirm('Hapus blok ini?'))return;snapshot();f.list.splice(f.list.indexOf(b),1);selected=null;draw();drawInspector();};
  }
- $('.block-add').forEach(btn=>btn.addEventListener('click',()=>{snapshot();const b=makeFromPalette(btn);schema.blocks.push(b);selected=b.id;draw();drawInspector();}));
- $('.cms-library-tab').forEach(tab=>tab.addEventListener('click',()=>{
-   $('.cms-library-tab').forEach(x=>x.classList.toggle('active',x===tab));
-   $('[data-library-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.libraryPanel!==tab.dataset.libraryTab));
-   $('#block-search').value='';$('.block-add,.cms-preset-card').forEach(x=>x.hidden=false);
+ $$('.block-add').forEach(btn=>btn.addEventListener('click',()=>{snapshot();const b=makeFromPalette(btn);schema.blocks.push(b);selected=b.id;draw();drawInspector();}));
+ $$('.cms-library-tab').forEach(tab=>tab.addEventListener('click',()=>{
+   $$('.cms-library-tab').forEach(x=>x.classList.toggle('active',x===tab));
+   $$('[data-library-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.libraryPanel!==tab.dataset.libraryTab));
+   $('#block-search').value='';$$('.block-add,.cms-preset-card').forEach(x=>x.hidden=false);
  }));
- $('.cms-preset-card').forEach(button=>button.addEventListener('click',()=>{
+ $$('.cms-preset-card').forEach(button=>button.addEventListener('click',()=>{
    const type=button.dataset.preset;
    const presets={
      hero:[['heading',{text:'The Wedding Of',level:'h1'}],['paragraph',{html:'<p>Dengan penuh sukacita, kami mengundang Anda.</p>'}],['button',{text:'Lihat Detail Acara',url:'#acara'}]],
@@ -198,9 +198,9 @@
  }));
  $('#block-search').addEventListener('input',e=>{
    const query=e.target.value.toLowerCase().trim();
-   $('.block-add').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(query));
-   $('.cms-preset-card').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(query));
-   $('[data-library-category]').forEach(group=>group.hidden=!group.querySelector('.block-add:not([hidden])'));
+   $$('.block-add').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(query));
+   $$('.cms-preset-card').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(query));
+   $$('[data-library-category]').forEach(group=>group.hidden=!group.querySelector('.block-add:not([hidden])'));
  });
  $('#undo').onclick=()=>{if(!history.length)return;future.push(JSON.stringify(schema));schema=JSON.parse(history.pop());selected=null;draw();drawInspector();};
  $('#redo').onclick=()=>{if(!future.length)return;history.push(JSON.stringify(schema));schema=JSON.parse(future.pop());selected=null;draw();drawInspector();};
