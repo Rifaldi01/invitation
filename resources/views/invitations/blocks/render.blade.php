@@ -16,6 +16,13 @@
     $mediaUrl = $renderer->mediaUrl($mediaId) ?: ($content['url'] ?? null);
     if (!is_string($mediaUrl) || trim($mediaUrl) === '') $mediaUrl = null;
     $galleryItems = is_array($content['items'] ?? null) ? $content['items'] : [];
+    $imageShape = in_array($style['imageShape'] ?? 'rounded', ['square', 'rounded', 'extra-rounded', 'circle'], true) ? ($style['imageShape'] ?? 'rounded') : 'rounded';
+    $imageShapeCss = match ($imageShape) {
+        'square' => 'aspect-ratio:1;border-radius:0;',
+        'extra-rounded' => 'border-radius:24px;',
+        'circle' => 'width:260px;height:260px;aspect-ratio:1;border-radius:50%;',
+        default => 'border-radius:12px;',
+    };
     $children = is_array($block['children'] ?? null) ? $block['children'] : [];
     $iconLibrary = in_array($content['icon_library'] ?? 'fontawesome', ['fontawesome', 'boxicons', 'lineicons'], true) ? ($content['icon_library'] ?? 'fontawesome') : 'fontawesome';
     $iconClass = is_string($content['icon_class'] ?? null) ? trim($content['icon_class']) : '';
@@ -125,7 +132,7 @@
 
             @break
         @case('image')
-            @if($mediaUrl)<figure><img src="{{ $mediaUrl }}" alt="{{ $content['alt'] ?? '' }}" loading="lazy" class="mx-auto max-h-[650px] object-cover" style="border-radius:{{ is_string($style['borderRadius'] ?? null) ? $style['borderRadius'] : '16px' }}">@if(!empty($content['caption']))<figcaption class="mt-2 text-sm text-stone-500">{{ $content['caption'] }}</figcaption>@endif</figure>@endif
+            @if($mediaUrl)<figure><img src="{{ $mediaUrl }}" alt="{{ $content['alt'] ?? '' }}" loading="lazy" class="mx-auto max-h-[650px] object-cover" style="display:block;max-width:100%;object-fit:cover;{{ $imageShapeCss }}">@if(!empty($content['caption']))<figcaption class="mt-2 text-sm text-stone-500">{{ $content['caption'] }}</figcaption>@endif</figure>@endif
 
             @break
         @case('audio')
@@ -172,7 +179,7 @@
                         $galleryUrl = $renderer->mediaUrl(isset($item['media_id']) ? (int) $item['media_id'] : null) ?: ($item['url'] ?? null);
                     ?>
                     <?php if (is_string($galleryUrl) && trim($galleryUrl) !== ''): ?>
-                        <img src="{{ $galleryUrl }}" alt="{{ $item['alt'] ?? '' }}" loading="lazy" class="h-48 w-full rounded-xl object-cover">
+                        <img src="{{ $galleryUrl }}" alt="{{ $item['alt'] ?? '' }}" loading="lazy" class="h-48 w-full object-cover" style="{{ $imageShapeCss }}">
                     <?php endif; ?>
                 <?php endforeach; ?>
             </div>
