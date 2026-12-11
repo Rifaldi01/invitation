@@ -447,16 +447,9 @@
 
         if (canText) {
             if (block.type === 'modal') {
-                html += field('Teks tombol', 'trigger_text', content.trigger_text || 'Kirim Hadiah');
-                html += field('Judul amplop digital', 'title', content.title || 'Wedding Gift');
-                html += textarea('Pesan hadiah', 'description', content.description || 'Doa restu Anda adalah hadiah terindah bagi kami.');
                 if (giftMethods.includes('bank')) {
-                    html += field('Nama bank', 'bank_name', content.bank_name);
-                    html += field('Nomor rekening', 'account_number', content.account_number);
-                    html += field('Nama pemilik rekening', 'account_holder', content.account_holder);
-                }
-                if (giftMethods.includes('qris')) {
-                    html += uploadControl('gift_qris', 'Gambar QRIS', false);
+                    html += field('Nomor rekening', 'account_number', content.account_number || '');
+                    html += '<p class="si-muted mt-1">Nama bank dan nama pemilik rekening diatur oleh Master CMS.</p>';
                 }
             } else if (block.type === 'heading') {
                 html += field('Teks judul', 'text', content.text);
@@ -486,7 +479,6 @@
         }
 
         if (canMedia) {
-            if (block.type === 'modal' && giftMethods.includes('qris')) html += uploadControl('gift_qris', 'Gambar QRIS', false);
             if (block.type === 'image') html += uploadControl('image', 'Gambar', false);
             if (block.type === 'gallery') html += uploadControl('gallery', 'Foto galeri', true);
             if (block.type === 'audio') html += uploadControl('audio', 'Musik / Audio', false);
