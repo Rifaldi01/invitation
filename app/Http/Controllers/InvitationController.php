@@ -152,10 +152,12 @@ class InvitationController extends Controller
         abort_unless($invitation->user_id === $request->user()->id, 403);
 
         $purpose = $request->input('purpose');
-        abort_unless(in_array($purpose, ['image', 'gallery', 'audio', 'video', 'file', 'gift_qris_1', 'gift_qris_2'], true), 422, 'Jenis media tidak valid.');
+        abort_unless(in_array($purpose, ['image', 'gallery', 'audio', 'video', 'file', 'gift_qris_1', 'gift_qris_2', 'section_background', 'card_background'], true), 422, 'Jenis media tidak valid.');
 
         $allowedBlockTypes = match ($purpose) {
             'gift_qris_1', 'gift_qris_2' => ['modal'],
+            'section_background' => ['section'],
+            'card_background' => ['card'],
             'image', 'gallery' => ['image', 'gallery'],
             'audio' => ['audio'],
             'video' => ['video'],
@@ -169,6 +171,15 @@ class InvitationController extends Controller
 
         if (! $this->canUploadPurpose($uploadBlocks, $allowedBlockTypes, $purpose)) {
             abort(403, 'Master belum mengizinkan penambahan atau penggantian media jenis ini.');
+        }
+
+        if (in_array($purpose, ['section_background', 'card_background'], true)) {
+            $targetId = (string) $request->input('block_id', '');
+            $target = $this->findBlockById($uploadBlocks, $targetId);
+            $expectedType = $purpose === 'section_background' ? 'section' : 'card';
+            abort_unless($target && ($target['type'] ?? '') === $expectedType, 422, 'Section atau Card tujuan tidak ditemukan.');
+            $targetPermissions = is_array($target['permissions'] ?? null) ? $target['permissions'] : [];
+            abort_unless(($targetPermissions['user_can_change_background'] ?? false) === true, 403, 'Master belum mengizinkan perubahan background.');
         }
 
         if ($purpose === 'gallery') {
@@ -195,7 +206,7 @@ class InvitationController extends Controller
         }
 
         $rules = match ($purpose) {
-            'gift_qris_1', 'gift_qris_2', 'image', 'gallery' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
+            'gift_qris_1', 'gift_qris_2', 'image', 'gallery', 'section_background', 'card_background' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'audio' => ['required', 'file', 'mimes:mp3,wav,ogg,m4a,aac', 'max:51200'],
             'video' => ['required', 'file', 'mimes:mp4,webm,mov', 'max:51200'],
             'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx', 'max:20480'],
@@ -203,7 +214,7 @@ class InvitationController extends Controller
 
         $validated = $request->validate(['file' => $rules]);
         $file = $validated['file'];
-        $fileType = in_array($purpose, ['gift_qris_1', 'gift_qris_2', 'gallery'], true) ? 'image' : ($purpose === 'file' ? 'document' : $purpose);
+        $fileType = in_array($purpose, ['gift_qris_1', 'gift_qris_2', 'gallery', 'section_background', 'card_background'], true) ? 'image' : ($purpose === 'file' ? 'document' : $purpose);
         $path = $file->store('invitations/'.$invitation->id.'/'.$fileType, 'public');
 
         $media = CmsMedia::create([
@@ -214,7 +225,7 @@ class InvitationController extends Controller
             'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             'file_type' => $fileType,
             'file_size' => $file->getSize(),
-            'metadata' => ['extension' => strtolower($file->getClientOriginalExtension()), 'invitation_id' => $invitation->id, 'block_id' => $purpose === 'gallery' ? (string) $request->input('block_id') : null, 'upload_session' => $purpose === 'gallery' ? (string) $request->input('upload_session') : null],
+            'metadata' => ['extension' => strtolower($file->getClientOriginalExtension()), 'invitation_id' => $invitation->id, 'block_id' => in_array($purpose, ['gallery', 'section_background', 'card_background'], true) ? (string) $request->input('block_id') : null, 'upload_session' => $purpose === 'gallery' ? (string) $request->input('upload_session') : null],
         ]);
 
         return response()->json([
@@ -258,6 +269,17 @@ class InvitationController extends Controller
         return $blocks;
     }
 
+    private function findBlockById(array $blocks, string $targetId): ?array
+    {
+        foreach ($blocks as $block) {
+            if (! is_array($block)) continue;
+            if ((string) ($block['id'] ?? '') === $targetId) return $block;
+            $found = $this->findBlockById(is_array($block['children'] ?? null) ? $block['children'] : [], $targetId);
+            if ($found !== null) return $found;
+        }
+        return null;
+    }
+
     private function canUploadPurpose(array $blocks, array $allowedBlockTypes, string $purpose): bool
     {
         foreach ($blocks as $block) {
@@ -269,7 +291,10 @@ class InvitationController extends Controller
             $type = $block['type'] ?? '';
             $content = is_array($block['content'] ?? null) ? $block['content'] : [];
 
-            if (in_array($purpose, ['gift_qris_1', 'gift_qris_2'], true)) {
+            if (in_array($purpose, ['section_background', 'card_background'], true)) {
+                $expectedType = $purpose === 'section_background' ? 'section' : 'card';
+                $allowed = $type === $expectedType && ($permissions['user_can_change_background'] ?? false) === true;
+            } elseif (in_array($purpose, ['gift_qris_1', 'gift_qris_2'], true)) {
                 $giftMethods = is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris', 'bank'];
                 $allowed = $type === 'modal' && in_array('modal', $allowedBlockTypes, true) && in_array('qris', $giftMethods, true);
             } else {
@@ -503,6 +528,18 @@ class InvitationController extends Controller
             if (($permissions['user_can_change_alignment'] ?? false) === true
                 && in_array($submittedStyle['align'] ?? null, ['left', 'center', 'right', 'justify'], true)) {
                 $style['align'] = $submittedStyle['align'];
+            }
+
+            if (($permissions['user_can_change_background'] ?? false) === true && in_array(($block['type'] ?? ''), ['section', 'card'], true)) {
+                foreach (['backgroundColor' => '/^#[0-9a-fA-F]{6}$/', 'backgroundPosition' => '/^(center|top|bottom|left|right|center top|center bottom)$/', 'backgroundSize' => '/^(cover|contain|auto)$/', 'backgroundRepeat' => '/^(no-repeat|repeat|repeat-x|repeat-y)$/'] as $key => $pattern) {
+                    $value = $submittedStyle[$key] ?? null;
+                    if (is_string($value) && preg_match($pattern, $value)) $style[$key] = $value;
+                }
+                if (array_key_exists('background_image_media_id', $submittedStyle)) {
+                    $backgroundMediaId = is_numeric($submittedStyle['background_image_media_id']) ? (int) $submittedStyle['background_image_media_id'] : null;
+                    if ($backgroundMediaId && ! $this->userCanUseMedia($backgroundMediaId, $userId)) throw ValidationException::withMessages(['blocks_json' => 'Gambar background tidak ditemukan atau bukan milik akun Anda.']);
+                    $style['background_image_media_id'] = $backgroundMediaId;
+                }
             }
 
             $originalChildren = is_array($block['children'] ?? null) ? $block['children'] : [];
