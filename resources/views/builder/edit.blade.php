@@ -181,6 +181,7 @@
     const list = document.getElementById('guest-recipient-list');
     const message = document.getElementById('guest-manager-message');
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    const galleryUploadSession = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('gallery-' + Date.now() + '-' + Math.random().toString(16).slice(2));
 
     function escapeHtml(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
@@ -679,6 +680,7 @@
                 const data = new FormData();
                 data.append('purpose', purpose);
                 data.append('block_id', block.id);
+                data.append('upload_session', galleryUploadSession);
                 data.append('file', file);
                 return fetch(uploadUrl, {
                     method:'POST',
