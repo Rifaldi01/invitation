@@ -131,7 +131,7 @@
                 $mapPath = is_array($mapParts) ? (string) ($mapParts['path'] ?? '') : '';
                 $validMapUrl = filter_var($mapUrl, FILTER_VALIDATE_URL)
                     && in_array($mapHost, ['google.com', 'www.google.com', 'maps.google.com'], true)
-                    && str_starts_with($mapPath, '/maps');
+                    && ($mapPath === '/' || str_starts_with($mapPath, '/maps'));
                 $mapQuery = '';
                 if ($validMapUrl) {
                     $mapParameters = [];
