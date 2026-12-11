@@ -793,9 +793,9 @@ class InvitationController extends Controller
                 // Some Google short-link responses use relative or protocol-relative Location headers.
                 if (! $location && $response->successful()) {
                     $html = $response->body();
-                    if (preg_match('/<meta[^>]+http-equiv=["\\']?refresh["\\']?[^>]+content=["\\'][^;]+;\\s*url=([^"\\']+)/i', $html, $meta)) {
+                    if (preg_match('~<meta[^>]+http-equiv=["\\x27]?refresh["\\x27]?[^>]+content=["\\x27][^;]+;\\s*url=([^"\\x27]+)~i', $html, $meta)) {
                         $location = html_entity_decode(trim($meta[1]), ENT_QUOTES | ENT_HTML5);
-                    } elseif (preg_match('/<link[^>]+rel=["\\']canonical["\\'][^>]+href=["\\']([^"\\']+)/i', $html, $canonical)) {
+                    } elseif (preg_match('~<link[^>]+rel=["\\x27]canonical["\\x27][^>]+href=["\\x27]([^"\\x27]+)~i', $html, $canonical)) {
                         $candidate = html_entity_decode(trim($canonical[1]), ENT_QUOTES | ENT_HTML5);
                         $candidateParts = parse_url($candidate);
                         if (is_array($candidateParts) && str_starts_with((string) ($candidateParts['path'] ?? ''), '/maps')) {
