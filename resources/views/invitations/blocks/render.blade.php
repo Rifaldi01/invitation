@@ -4,6 +4,7 @@
     $style = is_array($block['style'] ?? null) ? $block['style'] : [];
     $requestedAlign = $style['align'] ?? 'center';
     $align = in_array($requestedAlign, ['left','center','right','justify'], true) ? $requestedAlign : 'center';
+    $headingLevel = in_array($content['level'] ?? 'h2', ['h1', 'h2', 'h3', 'h4'], true) ? ($content['level'] ?? 'h2') : 'h2';
     $color = is_string($style['color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $style['color']) ? $style['color'] : '#444444';
     $css = ['text-align:'.$align, 'color:'.$color];
     foreach (['background'=>'background','backgroundColor'=>'background-color','width'=>'width','maxWidth'=>'max-width','minHeight'=>'min-height','padding'=>'padding','margin'=>'margin','gap'=>'gap','borderRadius'=>'border-radius','fontSize'=>'font-size','fontWeight'=>'font-weight','lineHeight'=>'line-height','letterSpacing'=>'letter-spacing','textTransform'=>'text-transform','display'=>'display','gridTemplateColumns'=>'grid-template-columns','justifyContent'=>'justify-content','alignItems'=>'align-items'] as $key=>$property) {
@@ -63,8 +64,7 @@
             </span>
             @break
         @case('heading')
-            @php $level = in_array($content['level'] ?? 'h2', ['h1','h2','h3','h4'], true) ? $content['level'] : 'h2'; @endphp
-            <{{ $level }} class="inline-flex items-center font-serif {{ $level === 'h1' ? 'text-4xl md:text-5xl' : ($level === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl') }}" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['text'] ?? '')) !!}</{{ $level }}>
+            <{{ $headingLevel }} class="inline-flex items-center font-serif {{ $headingLevel === 'h1' ? 'text-4xl md:text-5xl' : ($headingLevel === 'h2' ? 'text-3xl md:text-4xl' : 'text-2xl') }}" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['text'] ?? '')) !!}</{{ $headingLevel }}>
             @break
         @case('paragraph')
             <div class="prose mx-auto max-w-none leading-8">{!! $renderer->safeHtml($content['html'] ?? '') !!}</div>
