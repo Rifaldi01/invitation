@@ -135,8 +135,14 @@
                 $validMapUrl = filter_var($mapUrl, FILTER_VALIDATE_URL) && ($validGoogleHost || $validShortHost);
                 $mapQuery = '';
                 if ($validMapUrl) {
+                    $mapParameters = [];
+                    parse_str((string) (is_array($mapParts) ? ($mapParts['query'] ?? '') : ''), $mapParameters);
                     if (preg_match('/!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/', $mapUrl, $coordinates)) {
                         $mapQuery = $coordinates[1].','.$coordinates[2];
+                    } elseif (preg_match('/@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/', $mapUrl, $coordinates)) {
+                        $mapQuery = $coordinates[1].','.$coordinates[2];
+                    } elseif (!empty($mapParameters['q']) || !empty($mapParameters['query'])) {
+                        $mapQuery = (string) ($mapParameters['q'] ?? $mapParameters['query']);
                     } elseif (preg_match('~/maps/place/([^/?]+)~', $mapPath, $place)) {
                         $mapQuery = rawurldecode($place[1]);
                     } else {
