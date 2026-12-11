@@ -33,7 +33,7 @@
    try {
      const u = new URL(String(raw || '').trim());
      const host = u.hostname.toLowerCase();
-     if (!['google.com','www.google.com','maps.google.com'].includes(host) || !u.pathname.startsWith('/maps')) return '';
+     if (!['google.com','www.google.com','maps.google.com'].includes(host) || (u.pathname !== '/' && !u.pathname.startsWith('/maps'))) return '';
      if (u.pathname.startsWith('/maps/embed')) return u.href;
      let query = '';
      const data = u.href.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
@@ -63,7 +63,7 @@
  else if(b.type==='audio')body=c.media_id&&mediaUrls[c.media_id]?'<audio controls src="'+esc(mediaUrls[c.media_id])+'"></audio>':'<div class="text-xs text-slate-400">♫ Audio / Music</div>';
  else if(b.type==='video')body=c.media_id&&mediaUrls[c.media_id]?'<video controls src="'+esc(mediaUrls[c.media_id])+'" style="max-width:100%;max-height:180px"></video>':'<div class="text-xs text-slate-400">▷ Video</div>';
  else if(b.type==='file')body='<div class="text-xs text-slate-500">↧ '+esc(c.label||'File')+'</div>';
- else if(b.type==='google_map'){const mapEmbed=googleMapEmbedUrl(c.map_url);body=mapEmbed?'<div class="overflow-hidden rounded-xl border border-stone-200 bg-stone-50"><iframe src="'+esc(mapEmbed)+'" title="Preview Google Maps" loading="lazy" style="width:100%;height:190px;border:0"></iframe><div class="p-2 text-center text-xs text-emerald-900">⌖ Preview lokasi Google Maps</div></div>':(c.map_url?'<div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">Link belum dapat dibuat menjadi preview peta. Gunakan link Google Maps lengkap atau link Embed dari Google Maps.</div>':'<div class="rounded-lg border border-dashed p-6 text-center text-sm text-stone-400">⌖ Tempel link Google Maps</div>';}
+ else if(b.type==='google_map'){const mapEmbed=googleMapEmbedUrl(c.map_url);body=mapEmbed?'<div class="overflow-hidden rounded-xl border border-stone-200 bg-stone-50"><iframe src="'+esc(mapEmbed)+'" title="Preview Google Maps" loading="lazy" style="width:100%;height:190px;border:0"></iframe><div class="p-2 text-center text-xs text-emerald-900">⌖ Preview lokasi Google Maps</div></div>':(c.map_url?'<div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">Link belum dapat dibuat menjadi preview peta. Gunakan link Google Maps lengkap atau link Embed dari Google Maps.</div>':'<div class="rounded-lg border border-dashed p-6 text-center text-sm text-stone-400">⌖ Tempel link Google Maps</div>');}
  else if(b.type==='button'){const x=inlineIconMarkup(c);body='<span class="inline-flex items-center rounded-full bg-emerald-800 px-5 py-2 text-white" style="gap:'+x.gap+'px">'+(x.enabled&&x.position==='left'?x.html:'')+esc(c.text||'Button')+(x.enabled&&x.position==='right'?x.html:'')+'</span>';}
  else if(b.type==='divider')body='<hr>';
  else if(b.type==='spacer')body='<div style="height:'+Math.min(200,Number(c.height)||40)+'px"></div>';
