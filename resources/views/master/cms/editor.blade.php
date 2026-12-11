@@ -58,7 +58,7 @@
                     <div class="cms-library-group" data-library-category="layout">
                         <div class="cms-group-title">LAYOUT</div>
                         <div class="cms-block-grid">
-                            @foreach([['section','▤','Section'],['row','▥','Flex Container']] as $b)
+                            @foreach([['row','▥','Flex Container'],['columns','▦','Grid Container']] as $b)
                                 <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
                             @endforeach
                         </div>
