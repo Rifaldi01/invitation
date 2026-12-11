@@ -748,97 +748,60 @@ class InvitationController extends Controller
      */
     private function resolveGoogleMapsShortLink(string $shortUrl): ?string
     {
-        $allowedHosts = [
-            'maps.app.goo.gl', 'goo.gl',
-            'google.com', 'www.google.com', 'maps.google.com',
-            'google.co.id', 'www.google.co.id', 'maps.google.co.id',
-        ];
-        $parts = parse_url($shortUrl);
-
+        $shortParts = parse_url($shortUrl);
         if (
-            ! is_array($parts)
-            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
-            || ! in_array(strtolower((string) ($parts['host'] ?? '')), ['maps.app.goo.gl', 'goo.gl'], true)
+            ! is_array($shortParts)
+            || strtolower((string) ($shortParts['scheme'] ?? '')) !== 'https'
+            || ! in_array(strtolower((string) ($shortParts['host'] ?? '')), ['maps.app.goo.gl', 'goo.gl'], true)
         ) {
             return null;
         }
 
-        $currentUrl = $shortUrl;
+        $effectiveUrl = null;
 
         try {
-            for ($attempt = 0; $attempt < 10; $attempt++) {
-                $current = parse_url($currentUrl);
-                $host = strtolower((string) ($current['host'] ?? ''));
+            $response = Http::withOptions([
+                'allow_redirects' => [
+                    'max' => 10,
+                    'strict' => true,
+                    'referer' => true,
+                    'track_redirects' => true,
+                ],
+                'on_stats' => function (\\GuzzleHttp\\TransferStats $stats) use (&$effectiveUrl): void {
+                    $effectiveUrl = (string) $stats->getEffectiveUri();
+                },
+            ])->withHeaders([
+                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+                'Accept' => 'text/html,application/xhtml+xml,*/*;q=0.8',
+            ])->connectTimeout(8)->timeout(20)->get($shortUrl);
 
-                if (
-                    ! is_array($current)
-                    || strtolower((string) ($current['scheme'] ?? '')) !== 'https'
-                    || ! in_array($host, $allowedHosts, true)
-                ) {
-                    return null;
-                }
-
-                $response = Http::withoutRedirecting()
-                    ->withHeaders([
-                        'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
-                        'Accept' => 'text/html,application/xhtml+xml,application/signed-exchange;v=b3,*/*;q=0.8',
-                    ])
-                    ->connectTimeout(5)
-                    ->timeout(15)
-                    ->get($currentUrl);
-
-                $location = $response->header('Location');
-
-                // Some Google short-link responses use relative or protocol-relative Location headers.
-                if (! $location && $response->successful()) {
-                    $html = $response->body();
-                    if (preg_match('~<meta[^>]+http-equiv=["\\x27]?refresh["\\x27]?[^>]+content=["\\x27][^;]+;\\s*url=([^"\\x27]+)~i', $html, $meta)) {
-                        $location = html_entity_decode(trim($meta[1]), ENT_QUOTES | ENT_HTML5);
-                    } elseif (preg_match('~<link[^>]+rel=["\\x27]canonical["\\x27][^>]+href=["\\x27]([^"\\x27]+)~i', $html, $canonical)) {
-                        $candidate = html_entity_decode(trim($canonical[1]), ENT_QUOTES | ENT_HTML5);
-                        $candidateParts = parse_url($candidate);
-                        if (is_array($candidateParts) && str_starts_with((string) ($candidateParts['path'] ?? ''), '/maps')) {
-                            $location = $candidate;
-                        }
-                    }
-                }
-
-                if ($location) {
-                    if (str_starts_with($location, '//')) {
-                        $location = 'https:'.$location;
-                    } elseif (str_starts_with($location, '/')) {
-                        $location = 'https://'.$host.$location;
-                    } elseif (! str_starts_with($location, 'https://')) {
-                        return null;
-                    }
-
-                    $currentUrl = $location;
-                    continue;
-                }
-
-                if (! $response->successful()) {
-                    return null;
-                }
-
-                $final = parse_url($currentUrl);
-                $finalHost = strtolower((string) ($final['host'] ?? ''));
-                $finalPath = (string) ($final['path'] ?? '');
-
-                if (
-                    ! is_array($final)
-                    || ! in_array($finalHost, ['google.com', 'www.google.com', 'maps.google.com', 'google.co.id', 'www.google.co.id', 'maps.google.co.id'], true)
-                    || ! str_starts_with($finalPath, '/maps')
-                ) {
-                    return null;
-                }
-
-                return $currentUrl;
+            if (! $response->successful() || ! is_string($effectiveUrl) || $effectiveUrl === '') {
+                return null;
             }
-        } catch (\Throwable $exception) {
-            report($exception);
-        }
 
-        return null;
+            $final = parse_url($effectiveUrl);
+            $finalHost = strtolower((string) (is_array($final) ? ($final['host'] ?? '') : ''));
+            $finalPath = (string) (is_array($final) ? ($final['path'] ?? '') : '');
+
+            $allowedHosts = [
+                'google.com', 'www.google.com', 'maps.google.com',
+                'google.co.id', 'www.google.co.id', 'maps.google.co.id',
+            ];
+
+            if (
+                ! is_array($final)
+                || strtolower((string) ($final['scheme'] ?? '')) !== 'https'
+                || ! in_array($finalHost, $allowedHosts, true)
+                || ! str_starts_with($finalPath, '/maps')
+            ) {
+                return null;
+            }
+
+            return $effectiveUrl;
+        } catch (\\Throwable $exception) {
+            report($exception);
+            return null;
+        }
     }
 
 }
