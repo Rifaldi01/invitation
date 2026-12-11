@@ -61,7 +61,7 @@
                 <div class="cms-library-group">
                     <div class="cms-group-title">CONTENT & MEDIA</div>
                     <div class="cms-block-grid">
-                        @foreach([['modal','▣','Payment Popup / QRIS'],['icon','✦','Icon'],['heading','T','Heading'],['paragraph','¶','Rich Text'],['image','▧','Image'],['gallery','▦','Gallery'],['audio','♫','Audio / Music'],['video','▷','Video'],['button','▰','Button'],['quote','❞','Quote'],['divider','―','Divider'],['spacer','↕','Spacer'],['countdown','◷','Countdown'],['file','↧','File'],['html','⌘','Custom HTML']] as $b)
+                        @foreach([['modal','▣','Payment Popup / QRIS'],['heading','T','Heading'],['paragraph','¶','Rich Text'],['image','▧','Image'],['gallery','▦','Gallery'],['audio','♫','Audio / Music'],['video','▷','Video'],['button','▰','Button'],['quote','❞','Quote'],['divider','―','Divider'],['spacer','↕','Spacer'],['countdown','◷','Countdown'],['file','↧','File'],['html','⌘','Custom HTML']] as $b)
                             <button type="button" data-type="{{ $b[0] }}" class="block-add"><span>{{ $b[1] }}</span>{{ $b[2] }}</button>
                         @endforeach
                     </div>
