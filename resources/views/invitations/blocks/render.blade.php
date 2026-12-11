@@ -129,34 +129,41 @@
                 $mapParts = $mapUrl !== '' ? parse_url($mapUrl) : false;
                 $mapHost = strtolower((string) (is_array($mapParts) ? ($mapParts['host'] ?? '') : ''));
                 $mapPath = is_array($mapParts) ? (string) ($mapParts['path'] ?? '') : '';
-                $validGoogleHost = in_array($mapHost, ['google.com', 'www.google.com', 'maps.google.com'], true)
+                $validMapUrl = filter_var($mapUrl, FILTER_VALIDATE_URL)
+                    && in_array($mapHost, ['google.com', 'www.google.com', 'maps.google.com'], true)
                     && str_starts_with($mapPath, '/maps');
-                $validShortHost = in_array($mapHost, ['maps.app.goo.gl', 'goo.gl'], true);
-                $validMapUrl = filter_var($mapUrl, FILTER_VALIDATE_URL) && ($validGoogleHost || $validShortHost);
                 $mapQuery = '';
                 if ($validMapUrl) {
                     $mapParameters = [];
-                    parse_str((string) (is_array($mapParts) ? ($mapParts['query'] ?? '') : ''), $mapParameters);
+                    parse_str((string) ($mapParts['query'] ?? ''), $mapParameters);
                     if (preg_match('/!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/', $mapUrl, $coordinates)) {
                         $mapQuery = $coordinates[1].','.$coordinates[2];
                     } elseif (preg_match('/@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/', $mapUrl, $coordinates)) {
                         $mapQuery = $coordinates[1].','.$coordinates[2];
-                    } elseif (!empty($mapParameters['q']) || !empty($mapParameters['query'])) {
-                        $mapQuery = (string) ($mapParameters['q'] ?? $mapParameters['query']);
-                    } elseif (preg_match('~/maps/place/([^/?]+)~', $mapPath, $place)) {
-                        $mapQuery = rawurldecode($place[1]);
-                    } else {
-                        $mapQuery = $mapUrl;
+                    } elseif (!empty($mapParameters['ll'])) {
+                        $mapQuery = (string) $mapParameters['ll'];
+                    } elseif (!empty($mapParameters['q']) || !empty($mapParameters['query']) || !empty($mapParameters['destination'])) {
+                        $mapQuery = (string) ($mapParameters['q'] ?? $mapParameters['query'] ?? $mapParameters['destination']);
+                    } elseif (preg_match('~/maps/(?:place|search)/([^/?]+)~', $mapPath, $place)) {
+                        $mapQuery = str_replace('+', ' ', rawurldecode($place[1]));
                     }
                 }
-                $mapEmbedUrl = $validMapUrl && $mapQuery !== ''
-                    ? (str_contains($mapUrl, '/maps/embed') ? $mapUrl : 'https://www.google.com/maps?q='.rawurlencode($mapQuery).'&output=embed')
-                    : null;
+                $mapEmbedUrl = null;
+                if ($validMapUrl && str_starts_with($mapPath, '/maps/embed')) {
+                    $mapEmbedUrl = $mapUrl;
+                } elseif ($validMapUrl && $mapQuery !== '') {
+                    $mapEmbedUrl = 'https://www.google.com/maps?q='.rawurlencode($mapQuery).'&output=embed';
+                }
             @endphp
             @if($mapEmbedUrl)
                 <div class="overflow-hidden rounded-2xl border border-stone-200 bg-stone-50 shadow-sm">
                     <iframe src="{{ $mapEmbedUrl }}" title="Lokasi acara pada Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="block w-full border-0" style="height:360px" allowfullscreen></iframe>
                     <a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer" class="block px-4 py-3 text-center text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50">Buka di Google Maps ↗</a>
+                </div>
+            @elseif($mapUrl !== '')
+                <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                    Link Google Maps ini belum dapat ditampilkan sebagai peta. Gunakan link Google Maps lengkap atau salin link Embed dari Google Maps.
+                    <a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer" class="mt-2 block font-semibold underline">Buka lokasi di Google Maps ↗</a>
                 </div>
             @endif
 
