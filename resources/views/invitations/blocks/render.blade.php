@@ -5,6 +5,7 @@
     $requestedAlign = $style['align'] ?? 'center';
     $align = in_array($requestedAlign, ['left','center','right','justify'], true) ? $requestedAlign : 'center';
     $headingLevel = in_array($content['level'] ?? 'h2', ['h1', 'h2', 'h3', 'h4'], true) ? ($content['level'] ?? 'h2') : 'h2';
+    $buttonUrl = is_string($content['url'] ?? null) && filter_var($content['url'], FILTER_VALIDATE_URL) ? $content['url'] : '#';
     $color = is_string($style['color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $style['color']) ? $style['color'] : '#444444';
     $css = ['text-align:'.$align, 'color:'.$color];
     foreach (['background'=>'background','backgroundColor'=>'background-color','width'=>'width','maxWidth'=>'max-width','minHeight'=>'min-height','padding'=>'padding','margin'=>'margin','gap'=>'gap','borderRadius'=>'border-radius','fontSize'=>'font-size','fontWeight'=>'font-weight','lineHeight'=>'line-height','letterSpacing'=>'letter-spacing','textTransform'=>'text-transform','display'=>'display','gridTemplateColumns'=>'grid-template-columns','justifyContent'=>'justify-content','alignItems'=>'align-items'] as $key=>$property) {
@@ -82,7 +83,6 @@
             @if($mediaUrl)<a href="{{ $mediaUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-full bg-emerald-800 px-6 py-3 text-white" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['label'] ?? 'Unduh file')) !!}</a>@endif
             @break
         @case('button')
-            @php $buttonUrl = is_string($content['url'] ?? null) && filter_var($content['url'], FILTER_VALIDATE_URL) ? $content['url'] : '#'; @endphp
             <a href="{{ $buttonUrl }}" @if($buttonUrl !== '#') target="_blank" rel="noopener noreferrer" @endif class="inline-flex items-center rounded-full bg-emerald-800 px-6 py-3 text-white" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['text'] ?? 'Selengkapnya')) !!}</a>
             @break
         @case('quote')
