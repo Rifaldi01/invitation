@@ -719,7 +719,7 @@
             const media = element.querySelector('audio source,video source');
             const image = element.querySelector(':scope > figure img');
             const giftImage = element.querySelector('dialog img[alt="QRIS untuk hadiah"]');
-            const backgroundImage = element.dataset.backgroundImage || '';
+            const backgroundImage = element.dataset.backgroundImage || element.querySelector('[data-background-image]')?.dataset.backgroundImage || '';
             if (backgroundImage) initialBackgroundByBlock[id] = backgroundImage;
             if (image) initialMediaByBlock[id] = image.src;
             else if (giftImage) initialMediaByBlock[id] = giftImage.src;
