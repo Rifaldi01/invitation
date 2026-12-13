@@ -498,6 +498,7 @@ class InvitationController extends Controller
                     'quote' => ['text', 'author'],
                     'countdown' => ['label', 'date'],
                     'google_map' => ['map_url'],
+                    'wedding_event' => ['event_1_title','event_1_date','event_1_time','event_1_venue','event_1_address','event_1_map_url','event_2_title','event_2_date','event_2_time','event_2_venue','event_2_address','event_2_map_url'],
                     default => [],
                 };
 
