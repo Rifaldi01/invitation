@@ -149,6 +149,26 @@
             </span>
 
             @break
+        @case('wedding_event')
+            @php
+                $eventOpacity = max(0, min(90, (int) ($content['overlay_opacity'] ?? 65))) / 100;
+                $eventBackground = trim((string) ($content['background_image_url'] ?? ''));
+                if (! filter_var($eventBackground, FILTER_VALIDATE_URL) || ! in_array(strtolower((string) parse_url($eventBackground, PHP_URL_SCHEME)), ['http','https'], true)) $eventBackground = '';
+            @endphp
+            <section class="relative overflow-hidden rounded-2xl bg-cover bg-center px-5 py-10 text-white sm:px-10" style="min-height:760px;background-image:linear-gradient(rgba(0,0,0,{{ $eventOpacity }}),rgba(0,0,0,{{ $eventOpacity }})){{ $eventBackground ? ',url('.e($eventBackground).')' : '' }}">
+                <div class="mx-auto max-w-3xl text-center">
+                    <div class="mb-10 font-serif text-3xl tracking-widest">{{ $content['logo_text'] ?? 'I ♥ D' }}</div>
+                    <h2 class="mb-5 font-serif text-4xl italic sm:text-5xl">{{ $content['couple_names'] ?? 'Akad Nikah' }}</h2>
+                    @foreach([1,2] as $eventNumber)
+                        @if($eventNumber === 2)<hr class="my-6 border-white/70">@endif
+                        <div class="py-5"><h3 class="font-serif text-2xl font-semibold">{{ $content['event_'.$eventNumber.'_title'] ?? ($eventNumber === 1 ? 'Akad Nikah' : 'Resepsi') }}</h3><p class="mt-3">{{ $content['event_'.$eventNumber.'_date'] ?? 'Tanggal acara' }}</p><p class="mt-2">{{ $content['event_'.$eventNumber.'_time'] ?? 'Waktu acara' }}</p><p class="mt-5 font-semibold">{{ $content['event_'.$eventNumber.'_venue'] ?? 'Nama tempat' }}</p><p class="mt-1 text-sm italic">{{ $content['event_'.$eventNumber.'_address'] ?? 'Alamat acara' }}</p>
+                            @php $eventMap = trim((string) ($content['event_'.$eventNumber.'_map_url'] ?? '')); @endphp
+                            @if($eventMap !== '' && filter_var($eventMap, FILTER_VALIDATE_URL))<a href="{{ $eventMap }}" target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex items-center gap-2 rounded-xl border-2 border-white px-6 py-2.5 text-white"><i class="fa-solid fa-location-dot"></i> Location</a>@endif
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+            @break
         @case('google_map')
             @php
                 $mapUrl = trim((string) ($content['map_url'] ?? ''));
