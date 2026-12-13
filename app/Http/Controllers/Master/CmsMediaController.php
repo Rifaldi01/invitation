@@ -225,7 +225,7 @@ class CmsMediaController extends Controller
     {
         $this->authorizeMaster($request);
         // Keep files safe by refusing deletion while any saved template references the media.
-        $referencesMedia = function ($blocks) use ($media) {
+        $referencesMedia = function ($blocks) use ($media, &$referencesMedia) {
             foreach ($blocks ?? [] as $block) {
                 if ((int) data_get($block, 'content.media_id') === $media->id
                     || (int) data_get($block, 'content.background_image_media_id') === $media->id) {
