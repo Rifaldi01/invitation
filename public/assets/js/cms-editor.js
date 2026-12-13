@@ -229,7 +229,28 @@
  $('#undo').onclick=()=>{if(!history.length)return;future.push(JSON.stringify(schema));schema=JSON.parse(history.pop());selected=null;draw();drawInspector();};
  $('#redo').onclick=()=>{if(!future.length)return;history.push(JSON.stringify(schema));schema=JSON.parse(future.pop());selected=null;draw();drawInspector();};
  $$('.device').forEach(btn=>btn.addEventListener('click',()=>{$$('.device').forEach(x=>x.classList.remove('active'));btn.classList.add('active');$('#canvas-wrap').style.maxWidth=btn.dataset.width;}));
- $('#preview').onclick=()=>{const w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><html><head><title>Template preview</title><script src="https://cdn.tailwindcss.com"><\/script><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"><link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"><link rel="stylesheet" href="https://cdn.lineicons.com/4.0/lineicons.css"></head><body class="bg-stone-50"><main class="mx-auto max-w-3xl space-y-4 bg-white p-8">'+schema.blocks.filter(b=>b.visible).map(b=>'<section class="rounded-xl border p-5">'+preview(b)+'</section>').join('')+'</main></body></html>');w.document.close();};
+ $('#preview').onclick=async()=>{
+   const w=window.open('','_blank');
+   if(!w){alert('Izinkan pop-up browser untuk membuka preview.');return;}
+   w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memuat Preview SATYAINVITE...</title></head><body style="font:16px system-ui;padding:40px;text-align:center;color:#183b32">Menyiapkan preview halaman undangan...</body></html>');
+   const payload=new FormData();
+   payload.append('_token',document.querySelector('meta[name="csrf-token"]')?.content||'');
+   payload.append('name',$('input[name="name"]')?.value||'Preview Template');
+   payload.append('category',$('select[name="category"]')?.value||'classic');
+   payload.append('schema_json',JSON.stringify(schema));
+   try{
+     const response=await fetch(window.CMS_PREVIEW_URL,{method:'POST',body:payload,credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'text/html'}});
+     if(!response.ok)throw new Error((await response.text()).slice(0,500)||'Preview gagal dibuat.');
+     const html=await response.text();
+     w.document.open();w.document.write(html);w.document.close();
+   }catch(error){
+     w.document.body.innerHTML='';
+     const message=w.document.createElement('p');
+     message.style.cssText='font:16px system-ui;padding:32px;color:#991b1b';
+     message.textContent='Preview gagal dimuat: '+error.message;
+     w.document.body.appendChild(message);
+   }
+ };
 
 
  const mediaUrls=window.CMS_MEDIA_URLS||{};
