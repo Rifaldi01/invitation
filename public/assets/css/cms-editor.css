@@ -23,7 +23,7 @@
 
 /* Visual website-builder canvas */
 .cms-body{background:#f3f4f6}
-.cms-topbar{position:sticky;top:0;z-index:60;background:#fff;box-shadow:0 1px 5px #10182812}
+.cms-topbar{position:sticky;top:0;z-index:60;background:linear-gradient(110deg,#102d26 0%,#183b32 58%,#245044 100%);color:#f5f0e7;box-shadow:0 4px 18px #102d2630;border-bottom:1px solid #c5a46d55}
 .cms-editor-shell{grid-template-columns:310px minmax(420px,1fr) 300px;gap:0;min-height:calc(100vh - 68px)}
 .cms-left-panel,.cms-right-panel{background:#fff}
 .cms-left-panel{border-right:1px solid #e6e8eb}
