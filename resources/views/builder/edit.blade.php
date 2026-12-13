@@ -341,7 +341,7 @@
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
 
     const labels = {
-        modal:'Wedding Gift / Amplop Digital', google_map:'Google Maps', heading:'Heading', paragraph:'Teks / Rich Text', image:'Gambar', gallery:'Galeri Foto',
+        modal:'Wedding Gift / Amplop Digital', google_map:'Google Maps', wedding_event:'Wedding Event / Akad & Resepsi', heading:'Heading', paragraph:'Teks / Rich Text', image:'Gambar', gallery:'Galeri Foto',
         audio:'Musik / Audio', video:'Video', file:'File', button:'Tombol', quote:'Kutipan',
         divider:'Pemisah', spacer:'Jarak', countdown:'Countdown', html:'HTML',
         section:'Section', container:'Container', row:'Row / Grid', column:'Column', card:'Card', columns:'Columns'
@@ -358,7 +358,7 @@
         quote:{text:'Tuliskan kutipan Anda',author:''},
         divider:{}, spacer:{height:40},
         countdown:{label:'Menuju hari bahagia',date:''},
-        html:{html:'<p>Konten tambahan</p>'}, google_map:{map_url:''}
+        html:{html:'<p>Konten tambahan</p>'}, google_map:{map_url:''}, wedding_event:{logo_text:'I ♥ D',couple_names:'Akad Nikah',background_image_url:'',overlay_opacity:65,event_1_title:'Akad Nikah',event_1_date:'Minggu, 12 Desember 20xx',event_1_time:'08.30 WITA s.d Selesai',event_1_venue:'Kediaman Mempelai Wanita',event_1_address:'Alamat acara pertama',event_1_map_url:'',event_2_title:'Resepsi',event_2_date:'Minggu, 12 Desember 20xx',event_2_time:'08.30 WITA s.d Selesai',event_2_venue:'Kediaman Mempelai Wanita',event_2_address:'Alamat acara kedua',event_2_map_url:''}
     };
     const mediaById = {};
     const initialMediaByBlock = {};
@@ -468,7 +468,9 @@
         let html = '<div class="mb-3 rounded-xl bg-[#f5f0e7] p-3"><div class="text-xs font-bold text-emerald-900">' + escapeHtml(labels[block.type] || block.type) + '</div><div class="si-muted mt-1">Komponen ini sedang dipilih. Pengaturan yang tersedia mengikuti izin dari Master.</div></div>';
 
         if (canText) {
-            if (block.type === 'google_map') {
+            if (block.type === 'wedding_event') {
+                [1,2].forEach(function(n){html += '<div class="mt-3 rounded-xl border border-stone-200 p-3"><div class="mb-2 text-sm font-bold text-emerald-900">Agenda '+n+'</div>';[['Judul acara','title'],['Tanggal','date'],['Waktu','time'],['Nama tempat','venue'],['Alamat lengkap','address'],['Link Google Maps','map_url']].forEach(function(pair){html += field(pair[0], 'event_'+n+'_'+pair[1], content['event_'+n+'_'+pair[1]] || '');});html += '</div>';});
+            } else if (block.type === 'google_map') {
                 html += field('Link Google Maps', 'map_url', content.map_url || '');
                 html += '<p class="si-muted mt-2">Tempel link dari menu Bagikan di Google Maps. Peta akan muncul otomatis pada undangan.</p>';
             } else if (block.type === 'modal' && giftMethods.includes('bank')) {
@@ -663,6 +665,8 @@
             const qrisCard=(src,name)=>'<div class="rounded-xl border border-amber-200 bg-white p-2 text-center shadow-sm">'+(src?'<img src="'+escapeHtml(src)+'" class="mx-auto aspect-square w-full rounded-lg object-contain" alt="QRIS '+name+'">':'<div class="flex aspect-square items-center justify-center rounded-lg bg-stone-50 text-xs text-stone-400">QRIS belum diunggah</div>')+'<div class="mt-2 text-sm font-semibold text-emerald-950">'+name+'</div></div>';
             const account=(name,number,bank)=>number?'<div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 py-2 text-sm"><span class="font-semibold text-emerald-950">'+name+'</span><span class="text-right text-stone-700">'+escapeHtml(number)+' - '+escapeHtml(bank||'Bank')+'</span></div>':'';
             body='<button type="button" class="inline-flex rounded-full bg-emerald-800 px-6 py-3 text-white">'+escapeHtml(c.trigger_text||'Kirim Hadiah')+'</button><div class="mt-3 rounded-2xl border border-amber-200 bg-gradient-to-br from-[#fffdf8] to-[#f5f0e7] p-4 shadow-sm"><strong class="font-serif text-xl text-emerald-950">'+escapeHtml(c.title||'Wedding Gift')+'</strong>'+(c.description?'<p class="mt-1 text-xs text-stone-500">'+escapeHtml(c.description)+'</p>':'')+(methods.includes('qris')?'<div class="mt-4 grid grid-cols-2 gap-3">'+qrisCard(q1,n1)+qrisCard(q2,n2)+'</div>':'')+(methods.includes('bank')?'<div class="mt-4 rounded-xl border border-amber-100 bg-white/80 px-3"><div class="py-2 text-xs font-bold uppercase tracking-widest text-stone-500">No. Rekening</div>'+account(n1,c.account_number_1,c.bank_1)+account(n2,c.account_number_2,c.bank_2)+'</div>':'')+'</div>';
+        } else if (type === 'wedding_event') {
+            const op=Math.max(0,Math.min(90,Number(c.overlay_opacity??65)))/100;const ev=function(n){const val=function(k,d){return escapeHtml(c['event_'+n+'_'+k]||d)};const map=String(c['event_'+n+'_map_url']||'').trim();return '<div class="py-5 text-center text-white"><div class="font-serif text-3xl italic">'+val('title','Acara')+'</div><p class="mt-3 text-sm">'+val('date','Tanggal acara')+'</p><p class="mt-2 text-sm">'+val('time','Waktu acara')+'</p><p class="mt-4 font-semibold">'+val('venue','Nama tempat')+'</p><p class="text-sm italic">'+val('address','Alamat acara')+'</p>'+(map?'<a class="mt-3 inline-flex rounded-xl border-2 border-white px-5 py-2 text-sm" href="'+escapeHtml(map)+'" target="_blank" rel="noopener">⌖ Location</a>':'')+'</div>';};body='<div class="rounded-xl bg-cover bg-center p-6" style="background-image:linear-gradient(rgba(0,0,0,'+op+'),rgba(0,0,0,'+op+')),url(\''+escapeHtml(c.background_image_url||'')+'\');min-height:560px"><div class="mx-auto max-w-xl text-center text-white"><div class="mb-8 text-3xl font-serif">'+escapeHtml(c.logo_text||'I ♥ D')+'</div><div class="font-serif text-4xl italic">'+escapeHtml(c.couple_names||'Akad Nikah')+'</div>'+ev(1)+'<hr class="border-white/70">'+ev(2)+'</div></div>';
         } else if (type === 'google_map') {
             const mapUrl = typeof c.map_url === 'string' ? c.map_url.trim() : '';
             const mapEmbed = googleMapEmbedUrl(mapUrl);
