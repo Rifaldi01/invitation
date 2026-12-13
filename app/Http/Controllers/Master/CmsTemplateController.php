@@ -86,6 +86,35 @@ class CmsTemplateController extends Controller
         return view('master.cms.editor', compact('template', 'mediaUrls'));
     }
 
+    public function previewSaved(Request $request, InvitationTemplate $template, BlockRenderer $renderer)
+    {
+        $this->authorizeMaster($request);
+
+        $schema = is_array($template->schema) ? $template->schema : [];
+        $mediaIds = [];
+        $collectMediaIds = function (array $blocks) use (&$collectMediaIds, &$mediaIds): void {
+            foreach ($blocks as $block) {
+                $content = is_array($block['content'] ?? null) ? $block['content'] : [];
+                foreach (['media_id', 'background_image_media_id', 'qris_media_id_1', 'qris_media_id_2'] as $key) {
+                    if (! empty($content[$key])) $mediaIds[] = (int) $content[$key];
+                }
+                foreach (is_array($content['items'] ?? null) ? $content['items'] : [] as $item) {
+                    if (! empty($item['media_id'])) $mediaIds[] = (int) $item['media_id'];
+                }
+                $collectMediaIds(is_array($block['children'] ?? null) ? $block['children'] : []);
+            }
+        };
+        $collectMediaIds(is_array($schema['blocks'] ?? null) ? $schema['blocks'] : []);
+        $mediaUrls = empty($mediaIds)
+            ? []
+            : CmsMedia::whereIn('id', array_unique($mediaIds))
+                ->get(['id', 'file_path'])
+                ->mapWithKeys(fn (CmsMedia $media) => [$media->id => $media->url])
+                ->all();
+
+        return response()->view('builder.template-preview', compact('template', 'renderer', 'mediaUrls'));
+    }
+
     public function preview(Request $request, BlockValidator $validator, BlockRenderer $renderer)
     {
         $this->authorizeMaster($request);
