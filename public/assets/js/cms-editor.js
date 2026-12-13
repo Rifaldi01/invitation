@@ -282,7 +282,7 @@
  let pendingMediaPurpose=null,pendingMasterTarget=null;
  function openMediaUpload(purpose,target=null){
    pendingMediaPurpose=purpose;pendingMasterTarget=target;mediaFile.value='';
-   if(['image','gallery','cover_image','page_background_image'].includes(purpose))mediaFile.accept='image/jpeg,image/png,image/webp,image/gif';
+   if(['image','gallery','cover_image','page_background_image','wedding_event_background'].includes(purpose))mediaFile.accept='image/jpeg,image/png,image/webp,image/gif';
    else if(['video','cover_video','page_background_video'].includes(purpose))mediaFile.accept='video/mp4,video/webm,video/quicktime';
    else if(['audio','cover_music'].includes(purpose))mediaFile.accept='audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/x-m4a,.mp3,.wav,.ogg,.m4a,.aac,.mp4';
    else mediaFile.accept='.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
