@@ -31,7 +31,7 @@
         <div class="cms-top-actions">
             <button type="button" id="undo" class="cms-top-button" title="Undo">↶</button>
             <button type="button" id="redo" class="cms-top-button" title="Redo">↷</button>
-            <button type="button" id="preview" class="cms-top-button">Preview</button>
+            <button type="button" id="preview" class="cms-top-button" title="Lihat hasil halaman undangan secara utuh">Preview Undangan</button>
             <div class="cms-device-switch">
                 <button type="button" class="device active" data-width="100%">Desktop</button>
                 <button type="button" class="device" data-width="768px">Tablet</button>
