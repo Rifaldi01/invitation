@@ -37,6 +37,7 @@ Route::middleware(['auth', 'verified', EnsureActiveAccount::class])->group(funct
         Route::get('/', [CmsTemplateController::class, 'index'])->name('dashboard');
         Route::get('/templates/create', [CmsTemplateController::class, 'create'])->name('templates.create');
         Route::post('/templates', [CmsTemplateController::class, 'store'])->name('templates.store');
+        Route::post('/templates/preview', [CmsTemplateController::class, 'preview'])->name('templates.preview');
         Route::get('/templates/{template}/edit', [CmsTemplateController::class, 'edit'])->name('templates.edit');
         Route::put('/templates/{template}', [CmsTemplateController::class, 'update'])->name('templates.update');
         Route::delete('/templates/{template}', [CmsTemplateController::class, 'destroy'])->name('templates.destroy');
