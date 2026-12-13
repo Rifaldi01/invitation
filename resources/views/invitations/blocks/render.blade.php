@@ -265,8 +265,28 @@
 
             @break
         @case('countdown')
-            <div><p class="inline-flex items-center font-serif text-2xl" style="gap:{{ $inlineIconGap }}px">{!! $renderInlineIcon(e($content['label'] ?? 'Menuju hari bahagia')) !!}</p>@if(!empty($content['date']))<time datetime="{{ $content['date'] }}">{{ $content['date'] }}</time>@endif</div>
-
+            @php
+                $countdownDate = trim((string) ($content['date'] ?? ''));
+                $countdownBackground = trim((string) ($content['background_image_url'] ?? ''));
+                if (! filter_var($countdownBackground, FILTER_VALIDATE_URL) || ! in_array(strtolower((string) parse_url($countdownBackground, PHP_URL_SCHEME)), ['http','https'], true)) $countdownBackground = '';
+                $countdownOpacity = max(0, min(90, (int) ($content['overlay_opacity'] ?? 45))) / 100;
+                $calendarUrl = $countdownDate !== '' ? 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='.urlencode('Save The Date'). '&dates='.urlencode(str_replace(['-',':'], '', $countdownDate)).'/'.urlencode(str_replace(['-',':'], '', $countdownDate)).'&details='.urlencode('Wedding celebration') : '';
+            @endphp
+            <section class="relative flex min-h-[360px] items-center justify-center overflow-hidden bg-cover bg-center px-4 py-12 text-white sm:min-h-[460px]" style="background-image:linear-gradient(rgba(0,0,0,{{ $countdownOpacity }}),rgba(0,0,0,{{ $countdownOpacity }})){{ $countdownBackground ? ',url('.e($countdownBackground).')' : '' }}">
+                <div class="w-full max-w-3xl text-center">
+                    <h2 class="font-serif text-3xl italic tracking-wide sm:text-4xl">{{ $content['label'] ?? 'Countdown Times' }}</h2>
+                    @if($countdownDate !== '')
+                        <div class="mx-auto mt-9 grid max-w-2xl grid-cols-4 gap-2 sm:gap-6" data-countdown-target="{{ $countdownDate }}">
+                            @foreach(['days'=>'Hari','hours'=>'Jam','minutes'=>'Menit','seconds'=>'Detik'] as $unit => $unitLabel)
+                                <div><div class="font-serif text-2xl sm:text-3xl" data-countdown-{{ $unit }}>00</div><div class="text-sm sm:text-base">{{ $unitLabel }}</div></div>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="mt-8 text-sm">Tanggal acara belum diatur.</p>
+                    @endif
+                    @if($calendarUrl !== '')<a href="{{ $calendarUrl }}" target="_blank" rel="noopener noreferrer" class="mt-8 inline-flex items-center gap-2 rounded-xl border-2 border-white px-6 py-2.5 text-white transition hover:bg-white hover:text-stone-900"><i class="fa-regular fa-calendar-check"></i> {{ $content['button_text'] ?? 'Save The Date' }}</a>@endif
+                </div>
+            </section>
             @break
         @case('html')
             <div class="prose mx-auto">{!! $renderer->safeHtml($content['html'] ?? '') !!}</div>
@@ -297,3 +317,19 @@
             @break
     @endswitch
 </section>
+@once
+<script>
+(function(){
+    function updateCountdowns(){
+        document.querySelectorAll('[data-countdown-target]').forEach(function(el){
+            var target=new Date(el.dataset.countdownTarget+'T00:00:00').getTime();
+            if(!Number.isFinite(target))return;
+            var distance=Math.max(0,target-Date.now());
+            var values={days:Math.floor(distance/86400000),hours:Math.floor(distance%86400000/3600000),minutes:Math.floor(distance%3600000/60000),seconds:Math.floor(distance%60000/1000)};
+            Object.keys(values).forEach(function(key){var node=el.querySelector('[data-countdown-'+key+']');if(node)node.textContent=String(values[key]).padStart(2,'0');});
+        });
+    }
+    updateCountdowns();window.setInterval(updateCountdowns,1000);
+})();
+</script>
+@endonce
