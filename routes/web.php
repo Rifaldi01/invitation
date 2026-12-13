@@ -20,6 +20,7 @@ Route::middleware(['auth', 'verified', EnsureActiveAccount::class])->group(funct
     Route::get('/builder/{invitation}/preview', [InvitationController::class, 'previewInvitation'])->name('builder.preview');
     Route::get('/builder/{invitation}/edit', [InvitationController::class, 'edit'])->name('builder.edit');
     Route::put('/builder/{invitation}', [InvitationController::class, 'update'])->name('builder.update');
+    Route::delete('/builder/{invitation}', [InvitationController::class, 'destroy'])->name('builder.destroy');
     Route::post('/builder/{invitation}/media', [InvitationController::class, 'uploadMedia'])->name('builder.media.store');
     Route::get('/builder/{invitation}/recipients', [InvitationController::class, 'recipients'])->name('builder.recipients.index');
     Route::post('/builder/{invitation}/recipients', [InvitationController::class, 'storeRecipients'])->name('builder.recipients.store');
