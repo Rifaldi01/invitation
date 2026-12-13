@@ -212,11 +212,11 @@
  libraryHost?.addEventListener('click',event=>{
    const tab=event.target.closest('[data-library-tab]');
    if(tab){
-     $('.cms-library-tab').forEach(item=>{const active=item===tab;item.classList.toggle('active',active);item.setAttribute('aria-selected',active?'true':'false');});
-     $('[data-library-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.libraryPanel!==tab.dataset.libraryTab));
+     $$('.cms-library-tab').forEach(item=>{const active=item===tab;item.classList.toggle('active',active);item.setAttribute('aria-selected',active?'true':'false');});
+     $$('[data-library-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.libraryPanel!==tab.dataset.libraryTab));
      const search=$('#block-search');if(search)search.value='';
-     $('.block-add,.cms-preset-card').forEach(item=>item.hidden=false);
-     $('[data-library-category]').forEach(group=>group.hidden=false);
+     $$('.block-add,.cms-preset-card').forEach(item=>item.hidden=false);
+     $$('[data-library-category]').forEach(group=>group.hidden=false);
      return;
    }
    const heading=event.target.closest('.cms-group-title');
@@ -227,7 +227,7 @@
    if(!heading||!['Enter',' '].includes(event.key))return;
    event.preventDefault();toggleLibraryCategory(heading);
  });
- $('.cms-group-title').forEach(heading=>{heading.setAttribute('role','button');heading.setAttribute('tabindex','0');heading.setAttribute('aria-expanded','true');heading.setAttribute('title','Klik untuk buka/tutup kategori');});
+ $$('.cms-group-title').forEach(heading=>{heading.setAttribute('role','button');heading.setAttribute('tabindex','0');heading.setAttribute('aria-expanded','true');heading.setAttribute('title','Klik untuk buka/tutup kategori');});
  $$('.cms-preset-card').forEach(button=>button.addEventListener('click',()=>{
    const type=button.dataset.preset;
    const presets={
@@ -247,7 +247,7 @@
    const query=e.target.value.toLowerCase().trim();
    $$('.block-add').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(query));
    $$('.cms-preset-card').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(query));
-   $$('[data-library-category]').forEach(group=>group.hidden=!group.querySelector('.block-add:not([hidden])'));
+   $$$('[data-library-category]').forEach(group=>group.hidden=!group.querySelector('.block-add:not([hidden])'));
  });
  $('#undo').onclick=()=>{if(!history.length)return;future.push(JSON.stringify(schema));schema=JSON.parse(history.pop());selected=null;draw();drawInspector();};
  $('#redo').onclick=()=>{if(!future.length)return;history.push(JSON.stringify(schema));schema=JSON.parse(future.pop());selected=null;draw();drawInspector();};
