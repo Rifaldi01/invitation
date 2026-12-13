@@ -53,7 +53,7 @@
  const makeFromPalette=button=>make(button.dataset.type,button.dataset.variant||null);
  function find(id,list=schema.blocks,parent=null){for(const b of list){if(b.id===id)return {block:b,list,parent};const f=find(id,b.children||[],b);if(f)return f;}return null;}
  function inlineIconMarkup(c){const x=c.inline_icon||{};const enabled=x.enabled===true;const cls=/^fa-(solid|regular|brands) fa-[a-z0-9-]+$/.test(x.class||'')?x.class:'fa-solid fa-heart';const size=Math.max(10,Math.min(80,Number(x.size)||18));const gap=Math.max(0,Math.min(40,Number(x.gap)||8));const color=/^#[0-9a-fA-F]{6}$/.test(x.color||'')?x.color:'currentColor';return {enabled,position:x.position==='right'?'right':'left',gap,html:'<i class="'+esc(cls)+'" style="font-size:'+size+'px;color:'+esc(color)+';line-height:1" aria-hidden="true"></i>'};}
- function preview(b){const c=b.content||{},s=b.style||{};const responsiveWidth=s.widthDesktop||'100%';const widthAlign=s.widthAlign||'center';const css=['text-align:'+esc(s.align||'center'),'color:'+esc(s.color||'#374151')];if(b.type==='countdown'){h+='<div class="cms-inspector-title">Countdown Style</div><p class="text-xs text-slate-500">Gunakan foto landscape sebagai latar. Pengaturan tampilan ini dikendalikan Master.</p>'+input('URL foto background','background_image_url',c.background_image_url||'','url')+input('Overlay gelap (0–90)','overlay_opacity',c.overlay_opacity??45,'number')+input('Teks tombol','button_text',c.button_text||'Save The Date');}
+ function preview(b){const c=b.content||{},s=b.style||{};const responsiveWidth=s.widthDesktop||'100%';const widthAlign=s.widthAlign||'center';const css=['text-align:'+esc(s.align||'center'),'color:'+esc(s.color||'#374151')];
  if(['section','card'].includes(b.type)){css.push('width:'+esc(responsiveWidth));css.push('max-width:'+esc(s.maxWidth&&s.maxWidth!=='none'?s.maxWidth:'100%'));css.push('margin-left:'+(widthAlign==='right'?'auto':widthAlign==='center'?'auto':'0'));css.push('margin-right:'+(widthAlign==='left'?'auto':widthAlign==='center'?'auto':'0'));}['background','backgroundColor','padding','margin','gap','borderRadius','fontSize','fontWeight','lineHeight','letterSpacing','width','maxWidth','minHeight'].forEach(k=>{if(s[k])css.push(({backgroundColor:'background-color',borderRadius:'border-radius',fontSize:'font-size',fontWeight:'font-weight',lineHeight:'line-height',letterSpacing:'letter-spacing',maxWidth:'max-width',minHeight:'min-height'}[k]||k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()))+':'+esc(s[k]));});
  let body='';
  if(b.type==='modal'){const methods=Array.isArray(c.allowed_methods)?c.allowed_methods:['qris','bank'];body='<button class="inline-block rounded-full bg-emerald-800 px-5 py-2 text-white">'+esc(c.trigger_text||'Kirim Hadiah')+'</button><div class="mt-2 rounded-lg border border-dashed p-3 text-xs"><b>'+esc(c.title||'Wedding Gift')+'</b><div class="mt-1">Metode: '+methods.map(x=>x==='qris'?'QRIS':'Nomor rekening').join(' + ')+'</div></div>'; }
@@ -201,6 +201,14 @@
  }
  $$('.block-add').forEach(btn=>btn.addEventListener('click',()=>{snapshot();const b=makeFromPalette(btn);schema.blocks.push(b);selected=b.id;draw();drawInspector();}));
  const libraryHost=$('.cms-left-panel');
+ const toggleLibraryCategory=heading=>{
+   const group=heading?.closest('[data-library-category]');
+   const grid=group?.querySelector('.cms-block-grid');
+   if(!group||!grid)return;
+   const collapsed=grid.classList.toggle('cms-category-collapsed');
+   group.classList.toggle('is-collapsed',collapsed);
+   heading.setAttribute('aria-expanded',collapsed?'false':'true');
+ };
  libraryHost?.addEventListener('click',event=>{
    const tab=event.target.closest('[data-library-tab]');
    if(tab){
@@ -212,13 +220,12 @@
      return;
    }
    const heading=event.target.closest('.cms-group-title');
-   if(heading){
-     const group=heading.closest('[data-library-category]');if(!group)return;
-     const grid=group.querySelector('.cms-block-grid');if(!grid)return;
-     const collapsed=grid.classList.toggle('cms-category-collapsed');
-     heading.setAttribute('aria-expanded',collapsed?'false':'true');
-     group.classList.toggle('is-collapsed',collapsed);
-   }
+   if(heading)toggleLibraryCategory(heading);
+ });
+ libraryHost?.addEventListener('keydown',event=>{
+   const heading=event.target.closest('.cms-group-title[role="button"]');
+   if(!heading||!['Enter',' '].includes(event.key))return;
+   event.preventDefault();toggleLibraryCategory(heading);
  });
  $('.cms-group-title').forEach(heading=>{heading.setAttribute('role','button');heading.setAttribute('tabindex','0');heading.setAttribute('aria-expanded','true');heading.setAttribute('title','Klik untuk buka/tutup kategori');});
  $$('.cms-preset-card').forEach(button=>button.addEventListener('click',()=>{
