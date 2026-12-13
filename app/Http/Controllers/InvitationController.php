@@ -213,7 +213,7 @@ class InvitationController extends Controller
             $targetId = (string) $request->input('block_id', '');
             $target = $this->findBlockById($uploadBlocks, $targetId);
             $expectedType = match ($purpose) { 'section_background' => 'section', 'card_background' => 'card', default => 'wedding_event' };
-            abort_unless($target && ($target['type'] ?? '') === $expectedType, 422, 'Section atau Card tujuan tidak ditemukan.');
+            abort_unless($target && ($target['type'] ?? '') === $expectedType, 422, 'Komponen tujuan tidak ditemukan.');
             $targetPermissions = is_array($target['permissions'] ?? null) ? $target['permissions'] : [];
             abort_unless(($targetPermissions['user_can_change_background'] ?? false) === true, 403, 'Master belum mengizinkan perubahan background.');
         }
@@ -322,7 +322,7 @@ class InvitationController extends Controller
             foreach ($items as $item) {
                 if (! is_array($item)) continue;
                 $id = (string) ($item['id'] ?? '');
-                if ($id !== '' && in_array($item['type'] ?? '', ['section', 'card'], true)) {
+                if ($id !== '' && in_array($item['type'] ?? '', ['section', 'card', 'wedding_event'], true)) {
                     $permissions = is_array($item['permissions'] ?? null) ? $item['permissions'] : [];
                     $permissionById[$id] = [
                         'user_can_change_background' => ($permissions['user_can_change_background'] ?? false) === true,
@@ -340,7 +340,7 @@ class InvitationController extends Controller
             foreach ($items as &$item) {
                 if (! is_array($item)) continue;
                 $id = (string) ($item['id'] ?? '');
-                if (array_key_exists($id, $permissionById) && in_array($item['type'] ?? '', ['section', 'card'], true)) {
+                if (array_key_exists($id, $permissionById) && in_array($item['type'] ?? '', ['section', 'card', 'wedding_event'], true)) {
                     $item['permissions'] = is_array($item['permissions'] ?? null) ? $item['permissions'] : [];
                     foreach ($permissionById[$id] as $permissionKey => $allowed) {
                         $item['permissions'][$permissionKey] = $allowed;
