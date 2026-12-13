@@ -200,11 +200,27 @@
  $('#delete-block').onclick=()=>{if(!confirm('Hapus blok ini?'))return;snapshot();f.list.splice(f.list.indexOf(b),1);selected=null;draw();drawInspector();};
  }
  $$('.block-add').forEach(btn=>btn.addEventListener('click',()=>{snapshot();const b=makeFromPalette(btn);schema.blocks.push(b);selected=b.id;draw();drawInspector();}));
- $$('.cms-library-tab').forEach(tab=>tab.addEventListener('click',()=>{
-   $$('.cms-library-tab').forEach(x=>x.classList.toggle('active',x===tab));
-   $$('[data-library-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.libraryPanel!==tab.dataset.libraryTab));
-   $('#block-search').value='';$$('.block-add,.cms-preset-card').forEach(x=>x.hidden=false);
- }));
+ const libraryHost=$('.cms-left-panel');
+ libraryHost?.addEventListener('click',event=>{
+   const tab=event.target.closest('[data-library-tab]');
+   if(tab){
+     $('.cms-library-tab').forEach(item=>{const active=item===tab;item.classList.toggle('active',active);item.setAttribute('aria-selected',active?'true':'false');});
+     $('[data-library-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.libraryPanel!==tab.dataset.libraryTab));
+     const search=$('#block-search');if(search)search.value='';
+     $('.block-add,.cms-preset-card').forEach(item=>item.hidden=false);
+     $('[data-library-category]').forEach(group=>group.hidden=false);
+     return;
+   }
+   const heading=event.target.closest('.cms-group-title');
+   if(heading){
+     const group=heading.closest('[data-library-category]');if(!group)return;
+     const grid=group.querySelector('.cms-block-grid');if(!grid)return;
+     const collapsed=grid.classList.toggle('cms-category-collapsed');
+     heading.setAttribute('aria-expanded',collapsed?'false':'true');
+     group.classList.toggle('is-collapsed',collapsed);
+   }
+ });
+ $('.cms-group-title').forEach(heading=>{heading.setAttribute('role','button');heading.setAttribute('tabindex','0');heading.setAttribute('aria-expanded','true');heading.setAttribute('title','Klik untuk buka/tutup kategori');});
  $$('.cms-preset-card').forEach(button=>button.addEventListener('click',()=>{
    const type=button.dataset.preset;
    const presets={
