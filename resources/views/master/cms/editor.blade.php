@@ -100,6 +100,7 @@
                         <div class="cms-group-title">LOCATION</div>
                         <div class="cms-block-grid">
                             <button type="button" data-type="google_map" class="block-add"><span>⌖</span>Google Maps</button>
+                            <button type="button" data-type="wedding_event" class="block-add"><span>♡</span>Wedding Event / Akad & Resepsi</button>
                         </div>
                     </div>
                     <div class="cms-library-group" data-library-category="wrapper">
