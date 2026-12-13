@@ -181,7 +181,6 @@
     const list = document.getElementById('guest-recipient-list');
     const message = document.getElementById('guest-manager-message');
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
-    const galleryUploadSession = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('gallery-' + Date.now() + '-' + Math.random().toString(16).slice(2));
 
  function googleMapEmbedUrl(raw){
    try {
@@ -327,6 +326,7 @@
     'use strict';
 
     const initialBlocks = @json($invitation->blocks ?? []);
+    const galleryUploadSession = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('gallery-' + Date.now() + '-' + Math.random().toString(16).slice(2));
     const blocks = JSON.parse(JSON.stringify(Array.isArray(initialBlocks) ? initialBlocks : []));
     const form = document.getElementById('invitation-editor');
     const hidden = document.getElementById('blocks-json');
