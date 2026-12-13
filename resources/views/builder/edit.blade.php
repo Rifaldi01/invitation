@@ -465,6 +465,7 @@
         const giftMethods = Array.isArray(content.allowed_methods) ? content.allowed_methods : ['qris','bank'];
         const canText = (!layoutTypes.includes(block.type) && permissions.user_can_edit_text !== false) || (block.type === 'modal' && giftMethods.includes('bank'));
         const canMedia = (mediaTypes.includes(block.type) && permissions.user_can_replace_image !== false) || (block.type === 'modal' && giftMethods.includes('qris'));
+        const canChangeEventBackground = block.type === 'wedding_event' && permissions.user_can_change_background === true;
         let html = '<div class="mb-3 rounded-xl bg-[#f5f0e7] p-3"><div class="text-xs font-bold text-emerald-900">' + escapeHtml(labels[block.type] || block.type) + '</div><div class="si-muted mt-1">Komponen ini sedang dipilih. Pengaturan yang tersedia mengikuti izin dari Master.</div></div>';
 
         if (canText) {
@@ -538,6 +539,17 @@
 
         const isLayoutCard = ['section','card'].includes(block.type);
         const canChangeBackground = isLayoutCard && permissions.user_can_change_background === true;
+        if (canChangeEventBackground) {
+            const eventBgId = content.background_image_media_id;
+            const eventBgUrl = eventBgId && mediaById[eventBgId] ? mediaById[eventBgId] : initialBackgroundByBlock[block.id] || '';
+            html += '<div class="mt-3 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3"><div class="text-xs font-bold text-emerald-950">Background Wedding Event</div><p class="si-muted mt-1">Pilih warna atau unggah foto sendiri untuk mengganti background acara.</p>';
+            if (eventBgUrl) html += '<img src="'+escapeHtml(eventBgUrl)+'" alt="Background Wedding Event" class="mt-2 h-28 w-full rounded-lg object-cover">';
+            html += '<label class="si-label">Warna background</label><input class="h-10 w-full rounded-lg border border-stone-300 p-1" type="color" data-field="background_color" value="'+escapeHtml(content.background_color || '#183b32')+'">';
+            html += uploadControl('wedding_event_background', 'Foto background Wedding Event', false);
+            html += '<label class="si-label">Gelap overlay ('+Math.max(0,Math.min(90,Number(content.overlay_opacity??65)))+'%)</label><input class="si-field" type="range" min="0" max="90" data-field="overlay_opacity" value="'+Math.max(0,Math.min(90,Number(content.overlay_opacity??65)))+'">';
+            if (eventBgId || eventBgUrl) html += '<button type="button" data-clear-event-background class="mt-2 w-full rounded-lg border border-rose-200 px-3 py-2 text-xs text-rose-700">Hapus foto, gunakan warna</button>';
+            html += '</div>';
+        }
         const canChangeRadius = isLayoutCard && permissions.user_can_change_radius === true;
         const canChangeSpacing = isLayoutCard && permissions.user_can_change_spacing === true;
         if (canChangeBackground) {
@@ -566,7 +578,7 @@
             html += '<label class="si-label">Perataan</label><select class="si-field" data-style="align">' + [['left','Kiri'],['center','Tengah'],['right','Kanan'],['justify','Rata kiri-kanan']].map(function (pair) { return '<option value="' + pair[0] + '" ' + ((style.align || 'center') === pair[0] ? 'selected' : '') + '>' + pair[1] + '</option>'; }).join('') + '</select>';
         }
 
-        if (!canText && !canMedia && permissions.user_can_change_color !== true && permissions.user_can_change_alignment !== true && !canChangeBackground && !canChangeRadius && !canChangeSpacing) {
+        if (!canText && !canMedia && !canChangeEventBackground && permissions.user_can_change_color !== true && permissions.user_can_change_alignment !== true && !canChangeBackground && !canChangeRadius && !canChangeSpacing) {
             html += '<p class="mt-3 rounded-lg bg-stone-50 p-3 text-xs text-stone-500">' +
                 (layoutTypes.includes(block.type) ? 'Struktur dan tata letak bagian ini dikelola oleh Master.' : 'Master mengunci pengeditan komponen ini.') +
                 '</p>';
@@ -574,6 +586,8 @@
 
         inspectorTitle.textContent = labels[block.type] || block.type;
         inspector.innerHTML = html;
+        const clearEventBackgroundButton = inspector.querySelector('[data-clear-event-background]');
+        if (clearEventBackgroundButton) clearEventBackgroundButton.addEventListener('click', function () { block.content = block.content || {}; block.content.background_image_media_id = null; delete initialBackgroundByBlock[block.id]; notify('Foto background dilepas. Warna background akan digunakan setelah disimpan.'); renderInspector(); renderPreview(); });
         const clearBackgroundButton = inspector.querySelector('[data-clear-background]');
         if (clearBackgroundButton) clearBackgroundButton.addEventListener('click', function () { block.style = block.style || {}; block.style.background_image_media_id = null; delete initialBackgroundByBlock[block.id]; notify('Gambar background dilepas. Simpan perubahan untuk menerapkan.'); renderInspector(); renderPreview(); });
         const clearImageButton = inspector.querySelector('[data-clear-image]');
@@ -774,6 +788,10 @@
                     } else if (purpose === 'section_background' || purpose === 'card_background') {
                         block.style = block.style || {};
                         block.style.background_image_media_id = result.id;
+                        initialBackgroundByBlock[block.id] = result.url;
+                    } else if (purpose === 'wedding_event_background') {
+                        block.content.background_image_media_id = result.id;
+                        block.content.background_color = block.content.background_color || '#183b32';
                         initialBackgroundByBlock[block.id] = result.url;
                     } else {
                         block.content.media_id = result.id;
@@ -982,7 +1000,7 @@
         if (field) {
             const key = field.dataset.field;
             found.block.content = found.block.content || {};
-            found.block.content[key] = field.type === 'number' ? (field.value === '' ? null : Number(field.value)) : field.value;
+            found.block.content[key] = (field.type === 'number' || field.type === 'range') ? (field.value === '' ? null : Number(field.value)) : field.value;
             renderPreview();
         }
         const styleField = event.target.closest('[data-style]');
