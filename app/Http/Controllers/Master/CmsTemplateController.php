@@ -63,8 +63,8 @@ class CmsTemplateController extends Controller
         $collectMediaIds = function (array $blocks) use (&$collectMediaIds, &$mediaIds): void {
             foreach ($blocks as $block) {
                 $content = is_array($block['content'] ?? null) ? $block['content'] : [];
-                if (! empty($content['media_id'])) {
-                    $mediaIds[] = (int) $content['media_id'];
+                foreach (['media_id', 'background_image_media_id'] as $mediaKey) {
+                    if (! empty($content[$mediaKey])) $mediaIds[] = (int) $content[$mediaKey];
                 }
                 foreach (is_array($content['items'] ?? null) ? $content['items'] : [] as $item) {
                     if (! empty($item['media_id'])) {
