@@ -10,7 +10,7 @@ class BlockValidator
     public const TYPES = [
         'heading', 'paragraph', 'image', 'gallery', 'audio', 'video', 'file',
         'button', 'icon', 'quote', 'divider', 'spacer', 'columns', 'countdown', 'html',
-        'section', 'container', 'row', 'column', 'card', 'modal', 'google_map',
+        'section', 'container', 'row', 'column', 'card', 'modal', 'google_map', 'wedding_event',
     ];
 
     public function validate(array $schema): array
