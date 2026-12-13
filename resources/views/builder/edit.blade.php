@@ -624,6 +624,33 @@
         const id = block.content && block.content.media_id;
         return (id && mediaById[id]) || initialMediaByBlock[block.id] || '';
     }
+    // Helper ini harus berada di IIFE editor karena dipakai oleh renderPreviewBlock().
+    function googleMapEmbedUrl(raw) {
+        try {
+            const u = new URL(String(raw || '').trim());
+            const host = u.hostname.toLowerCase();
+            if (['maps.app.goo.gl', 'goo.gl'].includes(host)) return u.href;
+            if (!['google.com', 'www.google.com', 'maps.google.com', 'google.co.id', 'www.google.co.id', 'maps.google.co.id'].includes(host) ||
+                (u.pathname !== '/' && !u.pathname.startsWith('/maps'))) return '';
+            if (u.pathname.startsWith('/maps/embed')) return u.href;
+
+            let query = '';
+            const data = u.href.match(/!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/);
+            const at = u.href.match(/@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/);
+            if (data) query = data[1] + ',' + data[2];
+            else if (at) query = at[1] + ',' + at[2];
+            else query = u.searchParams.get('ll') || u.searchParams.get('q') || u.searchParams.get('query') || u.searchParams.get('destination') || '';
+
+            if (!query) {
+                const match = u.pathname.match(/\\/maps\\/(?:place|search)\\/([^/]+)/);
+                if (match) query = decodeURIComponent(match[1]).replace(/\\+/g, ' ');
+            }
+            return query ? 'https://www.google.com/maps?q=' + encodeURIComponent(query) + '&output=embed' : '';
+        } catch (error) {
+            return '';
+        }
+    }
+
     function renderInlineIcon(c) { const x=c.inline_icon||{};if(x.enabled!==true)return '';const cls=/^fa-(solid|regular|brands) fa-[a-z0-9-]+$/.test(x.class||'')?x.class:'fa-solid fa-heart';const size=Math.max(10,Math.min(80,Number(x.size)||18));const color=/^#[0-9a-fA-F]{6}$/.test(x.color||'')?x.color:'currentColor';return '<i class="'+escapeHtml(cls)+'" style="font-size:'+size+'px;color:'+color+';line-height:1" aria-hidden="true"></i>'; }
     function renderInlineText(c,text) { const x=c.inline_icon||{};const html=renderInlineIcon(c);return !html?escapeHtml(text):(x.position==='right'?escapeHtml(text)+html:html+escapeHtml(text)); }
     function renderPreviewBlock(block) {
