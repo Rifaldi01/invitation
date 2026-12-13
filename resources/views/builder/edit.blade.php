@@ -357,7 +357,7 @@
         button:{text:'Lihat informasi',url:'#'},
         quote:{text:'Tuliskan kutipan Anda',author:''},
         divider:{}, spacer:{height:40},
-        countdown:{label:'Menuju hari bahagia',date:''},
+        countdown:{label:'Countdown Times',date:'',background_image_url:'',overlay_opacity:45,button_text:'Save The Date'},
         html:{html:'<p>Konten tambahan</p>'}, google_map:{map_url:''}, wedding_event:{logo_text:'I ♥ D',couple_names:'Akad Nikah',background_image_url:'',overlay_opacity:65,event_1_title:'Akad Nikah',event_1_date:'Minggu, 12 Desember 20xx',event_1_time:'08.30 WITA s.d Selesai',event_1_venue:'Kediaman Mempelai Wanita',event_1_address:'Alamat acara pertama',event_1_map_url:'',event_2_title:'Resepsi',event_2_date:'Minggu, 12 Desember 20xx',event_2_time:'08.30 WITA s.d Selesai',event_2_venue:'Kediaman Mempelai Wanita',event_2_address:'Alamat acara kedua',event_2_map_url:''}
     };
     const mediaById = {};
@@ -707,7 +707,8 @@
         } else if (type === 'spacer') {
             body = '<div aria-hidden="true" style="height:' + Math.min(300,Math.max(0,Number(c.height) || 40)) + 'px"></div>';
         } else if (type === 'countdown') {
-            body = '<div><p class="inline-flex items-center font-serif text-2xl" style="gap:' + Math.max(0,Math.min(40,Number((c.inline_icon||{}).gap)||8)) + 'px">' + renderInlineText(c,c.label || 'Menuju hari bahagia') + '</p>' + (c.date ? '<time>' + escapeHtml(c.date) + '</time>' : '') + '</div>';
+            const op=Math.max(0,Math.min(90,Number(c.overlay_opacity??45))/100);const units=['Hari','Jam','Menit','Detik'];
+            body='<div class="relative overflow-hidden rounded-xl bg-cover bg-center px-4 py-10 text-center text-white" style="min-height:300px;background-image:linear-gradient(rgba(0,0,0,'+op+'),rgba(0,0,0,'+op+')),url(\''+escapeHtml(c.background_image_url||'')+'\')"><div class="font-serif text-3xl italic">'+renderInlineText(c,c.label||'Countdown Times')+'</div><div class="mx-auto mt-8 grid max-w-xl grid-cols-4 gap-2">'+units.map((unit,i)=>'<div><div class="text-2xl">'+['00','00','00','00'][i]+'</div><div class="text-sm">'+unit+'</div></div>').join('')+'</div><span class="mt-7 inline-flex rounded-xl border-2 border-white px-6 py-2">▣ '+escapeHtml(c.button_text||'Save The Date')+'</span></div>';
         }
         return '<section class="si-render-block si-block-' + escapeHtml(type) + '" data-block-id="' + escapeHtml(block.id) + '" data-background-image="' + escapeHtml((style.background_image_media_id && mediaById[style.background_image_media_id]) || initialBackgroundByBlock[block.id] || '') + '" style="' + styleString(style, block.id) + '">' + body + '</section>';
     }
