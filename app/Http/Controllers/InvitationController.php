@@ -242,7 +242,7 @@ class InvitationController extends Controller
         }
 
         $rules = match ($purpose) {
-            'gift_qris_1', 'gift_qris_2', 'image', 'gallery', 'section_background', 'card_background' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
+            'gift_qris_1', 'gift_qris_2', 'image', 'gallery', 'section_background', 'card_background', 'wedding_event_background' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'audio' => ['required', 'file', 'mimes:mp3,wav,ogg,m4a,aac', 'max:51200'],
             'video' => ['required', 'file', 'mimes:mp4,webm,mov', 'max:51200'],
             'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx', 'max:20480'],
@@ -250,7 +250,7 @@ class InvitationController extends Controller
 
         $validated = $request->validate(['file' => $rules]);
         $file = $validated['file'];
-        $fileType = in_array($purpose, ['gift_qris_1', 'gift_qris_2', 'gallery', 'section_background', 'card_background'], true) ? 'image' : ($purpose === 'file' ? 'document' : $purpose);
+        $fileType = in_array($purpose, ['gift_qris_1', 'gift_qris_2', 'gallery', 'section_background', 'card_background', 'wedding_event_background'], true) ? 'image' : ($purpose === 'file' ? 'document' : $purpose);
         $path = $file->store('invitations/'.$invitation->id.'/'.$fileType, 'public');
 
         $media = CmsMedia::create([
@@ -261,7 +261,7 @@ class InvitationController extends Controller
             'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             'file_type' => $fileType,
             'file_size' => $file->getSize(),
-            'metadata' => ['extension' => strtolower($file->getClientOriginalExtension()), 'invitation_id' => $invitation->id, 'block_id' => in_array($purpose, ['gallery', 'section_background', 'card_background'], true) ? (string) $request->input('block_id') : null, 'upload_session' => $purpose === 'gallery' ? (string) $request->input('upload_session') : null],
+            'metadata' => ['extension' => strtolower($file->getClientOriginalExtension()), 'invitation_id' => $invitation->id, 'block_id' => in_array($purpose, ['gallery', 'section_background', 'card_background', 'wedding_event_background'], true) ? (string) $request->input('block_id') : null, 'upload_session' => $purpose === 'gallery' ? (string) $request->input('upload_session') : null],
         ]);
 
         return response()->json([
