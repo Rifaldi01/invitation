@@ -24,6 +24,36 @@ class InvitationController extends Controller
         return view('builder.index', compact('invitations'));
     }
 
+    public function destroy(Request $request, WeddingInvitation $invitation)
+    {
+        // Undangan hanya boleh dihapus oleh pemiliknya.
+        abort_unless((int) $invitation->user_id === (int) $request->user()->id, 404);
+
+        $mediaPaths = DB::transaction(function () use ($invitation, $request) {
+            $media = CmsMedia::query()
+                ->where('uploaded_by', $request->user()->id)
+                ->where('metadata->invitation_id', $invitation->id)
+                ->get(['id', 'file_path']);
+
+            $paths = $media->pluck('file_path')->filter()->values()->all();
+
+            // Hapus penerima dan media terkait agar tidak meninggalkan data yatim.
+            $invitation->recipients()->delete();
+            if ($media->isNotEmpty()) {
+                CmsMedia::whereIn('id', $media->pluck('id'))->delete();
+            }
+            $invitation->delete();
+
+            return $paths;
+        });
+
+        foreach ($mediaPaths as $path) {
+            Storage::disk('public')->delete($path);
+        }
+
+        return redirect()->route('dashboard')->with('success', 'Undangan berhasil dihapus.');
+    }
+
     public function create(Request $request)
     {
         $plan = $this->activePlan($request->user()->id);
