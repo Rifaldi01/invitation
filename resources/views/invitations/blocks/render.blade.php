@@ -152,10 +152,10 @@
         @case('wedding_event')
             @php
                 $eventOpacity = max(0, min(90, (int) ($content['overlay_opacity'] ?? 65))) / 100;
-                $eventBackground = trim((string) ($content['background_image_url'] ?? ''));
-                if (! filter_var($eventBackground, FILTER_VALIDATE_URL) || ! in_array(strtolower((string) parse_url($eventBackground, PHP_URL_SCHEME)), ['http','https'], true)) $eventBackground = '';
+                $eventBackground = $renderer->mediaUrl(isset($content['background_image_media_id']) ? (int) $content['background_image_media_id'] : null);
+                $eventBackgroundColor = is_string($content['background_color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $content['background_color']) ? $content['background_color'] : '#183b32';
             @endphp
-            <section class="relative overflow-hidden rounded-2xl bg-cover bg-center px-5 py-10 text-white sm:px-10" style="min-height:760px;background-image:linear-gradient(rgba(0,0,0,{{ $eventOpacity }}),rgba(0,0,0,{{ $eventOpacity }})){{ $eventBackground ? ',url('.e($eventBackground).')' : '' }}">
+            <section class="relative overflow-hidden rounded-2xl bg-cover bg-center px-5 py-10 text-white sm:px-10" data-background-image="{{ $eventBackground ?? '' }}" style="min-height:760px;background-color:{{ $eventBackgroundColor }};background-image:linear-gradient(rgba(0,0,0,{{ $eventOpacity }}),rgba(0,0,0,{{ $eventOpacity }})){{ $eventBackground ? ',url('.e($eventBackground).')' : '' }}">
                 <div class="mx-auto max-w-3xl text-center">
                     <div class="mb-10 font-serif text-3xl tracking-widest">{{ $content['logo_text'] ?? 'I ♥ D' }}</div>
                     <h2 class="mb-5 font-serif text-4xl italic sm:text-5xl">{{ $content['couple_names'] ?? 'Akad Nikah' }}</h2>
