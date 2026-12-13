@@ -227,9 +227,12 @@ class CmsMediaController extends Controller
         // Keep files safe by refusing deletion while any saved template references the media.
         $referencesMedia = function ($blocks) use ($media) {
             foreach ($blocks ?? [] as $block) {
-                if ((int) data_get($block, 'content.media_id') === $media->id) {
+                if ((int) data_get($block, 'content.media_id') === $media->id
+                    || (int) data_get($block, 'content.background_image_media_id') === $media->id) {
                     return true;
                 }
+
+                if ($referencesMedia(is_array(data_get($block, 'children')) ? data_get($block, 'children') : [])) return true;
 
                 foreach (data_get($block, 'content.items', []) as $item) {
                     if ((int) data_get($item, 'media_id') === $media->id) {
