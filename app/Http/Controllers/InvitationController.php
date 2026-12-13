@@ -186,12 +186,13 @@ class InvitationController extends Controller
         abort_unless($invitation->user_id === $request->user()->id, 403);
 
         $purpose = $request->input('purpose');
-        abort_unless(in_array($purpose, ['image', 'gallery', 'audio', 'video', 'file', 'gift_qris_1', 'gift_qris_2', 'section_background', 'card_background'], true), 422, 'Jenis media tidak valid.');
+        abort_unless(in_array($purpose, ['image', 'gallery', 'audio', 'video', 'file', 'gift_qris_1', 'gift_qris_2', 'section_background', 'card_background', 'wedding_event_background'], true), 422, 'Jenis media tidak valid.');
 
         $allowedBlockTypes = match ($purpose) {
             'gift_qris_1', 'gift_qris_2' => ['modal'],
             'section_background' => ['section'],
             'card_background' => ['card'],
+            'wedding_event_background' => ['wedding_event'],
             'image', 'gallery' => ['image', 'gallery'],
             'audio' => ['audio'],
             'video' => ['video'],
@@ -208,10 +209,10 @@ class InvitationController extends Controller
             abort(403, 'Master belum mengizinkan penambahan atau penggantian media jenis ini.');
         }
 
-        if (in_array($purpose, ['section_background', 'card_background'], true)) {
+        if (in_array($purpose, ['section_background', 'card_background', 'wedding_event_background'], true)) {
             $targetId = (string) $request->input('block_id', '');
             $target = $this->findBlockById($uploadBlocks, $targetId);
-            $expectedType = $purpose === 'section_background' ? 'section' : 'card';
+            $expectedType = match ($purpose) { 'section_background' => 'section', 'card_background' => 'card', default => 'wedding_event' };
             abort_unless($target && ($target['type'] ?? '') === $expectedType, 422, 'Section atau Card tujuan tidak ditemukan.');
             $targetPermissions = is_array($target['permissions'] ?? null) ? $target['permissions'] : [];
             abort_unless(($targetPermissions['user_can_change_background'] ?? false) === true, 403, 'Master belum mengizinkan perubahan background.');
@@ -377,8 +378,8 @@ class InvitationController extends Controller
             $type = $block['type'] ?? '';
             $content = is_array($block['content'] ?? null) ? $block['content'] : [];
 
-            if (in_array($purpose, ['section_background', 'card_background'], true)) {
-                $expectedType = $purpose === 'section_background' ? 'section' : 'card';
+            if (in_array($purpose, ['section_background', 'card_background', 'wedding_event_background'], true)) {
+                $expectedType = match ($purpose) { 'section_background' => 'section', 'card_background' => 'card', default => 'wedding_event' };
                 $allowed = $type === $expectedType && ($permissions['user_can_change_background'] ?? false) === true;
             } elseif (in_array($purpose, ['gift_qris_1', 'gift_qris_2'], true)) {
                 $giftMethods = is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris', 'bank'];
@@ -567,6 +568,16 @@ class InvitationController extends Controller
             }
 
             $mediaPermission = (($block['type'] ?? '') === 'modal' && in_array('qris', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true)) || ($permissions['user_can_replace_image'] ?? in_array(($block['type'] ?? ''), ['image', 'gallery', 'audio', 'video', 'file'], true));
+            if (($block['type'] ?? '') === 'wedding_event' && ($permissions['user_can_change_background'] ?? false) === true) {
+                if (array_key_exists('background_color', $submittedContent) && is_string($submittedContent['background_color']) && preg_match('/^#[0-9a-fA-F]{6}$/', $submittedContent['background_color'])) $content['background_color'] = $submittedContent['background_color'];
+                if (array_key_exists('overlay_opacity', $submittedContent)) $content['overlay_opacity'] = max(0, min(90, (int) $submittedContent['overlay_opacity']));
+                if (array_key_exists('background_image_media_id', $submittedContent)) {
+                    $backgroundMediaId = is_numeric($submittedContent['background_image_media_id']) ? (int) $submittedContent['background_image_media_id'] : null;
+                    if ($backgroundMediaId && ! $this->userCanUseMedia($backgroundMediaId, $userId)) throw ValidationException::withMessages(['blocks_json' => 'Gambar background tidak ditemukan atau bukan milik akun Anda.']);
+                    $content['background_image_media_id'] = $backgroundMediaId;
+                }
+            }
+
             if (($block['type'] ?? '') === 'modal' && in_array('qris', is_array($content['allowed_methods'] ?? null) ? $content['allowed_methods'] : ['qris','bank'], true)) {
                 foreach (['qris_media_id_1', 'qris_media_id_2'] as $giftMediaKey) {
                     if (array_key_exists($giftMediaKey, $submittedContent)) {
