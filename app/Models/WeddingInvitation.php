@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WeddingInvitation extends Model
 {
@@ -12,8 +13,13 @@ class WeddingInvitation extends Model
     protected function casts(): array
     {
         return [
-            'content' => 'array', 'sections' => 'array', 'blocks' => 'array',
-            'design_settings' => 'array', 'published_at' => 'datetime', 'expires_at' => 'datetime',
+            'content' => 'array',
+            'sections' => 'array',
+            'blocks' => 'array',
+            'design_settings' => 'array',
+            'template_snapshot' => 'array',
+            'published_at' => 'datetime',
+            'expires_at' => 'datetime',
         ];
     }
 
@@ -25,6 +31,11 @@ class WeddingInvitation extends Model
     public function template(): BelongsTo
     {
         return $this->belongsTo(InvitationTemplate::class, 'template_id');
+    }
+
+    public function recipients(): HasMany
+    {
+        return $this->hasMany(InvitationRecipient::class, 'wedding_invitation_id');
     }
 
     public function getUrlAttribute(): string

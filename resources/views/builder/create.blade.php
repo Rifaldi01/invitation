@@ -28,18 +28,10 @@
         @csrf
         <section>
             <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-                <div><h2 class="text-xl font-semibold">Katalog template</h2><p class="mt-1 text-sm text-slate-500">Template berlabel Premium memerlukan paket premium.</p></div>
+                <div><h2 class="text-xl font-semibold">Katalog template</h2><p class="mt-1 text-sm text-slate-500">Pilih salah satu template yang telah dipublikasikan oleh Admin Master. Template Premium memerlukan paket premium.</p></div>
                 <span class="text-sm text-slate-500">{{ $templates->count() }} template tersedia</span>
             </div>
             <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                <label class="template-card relative cursor-pointer rounded-2xl border-2 border-slate-200 bg-white p-3 transition hover:-translate-y-0.5 hover:shadow-md">
-                    <input class="absolute right-4 top-4 h-4 w-4 accent-rose-600" type="radio" name="template_id" value="" required {{ old('template_id') === '' ? 'checked' : '' }}>
-                    <div class="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-stone-100 via-rose-50 to-amber-100 p-5 text-center">
-                        <div><p class="text-[10px] tracking-[.35em] text-rose-700">THE WEDDING OF</p><p class="mt-6 font-serif text-3xl text-stone-800">Your</p><p class="font-serif text-3xl text-rose-700">Story</p><p class="mt-6 text-[9px] tracking-[.25em] text-stone-500">START FROM SCRATCH</p></div>
-                    </div>
-                    <div class="px-1 pb-1 pt-3"><div class="font-semibold">Mulai dari kosong</div><p class="mt-1 text-xs text-slate-500">Buat desain tanpa template.</p></div>
-                </label>
-
                 @forelse($templates as $template)
                     @php
                         $isAvailable = in_array($template->id, $availableTemplateIds, true);
@@ -70,7 +62,7 @@
                         <a href="{{ route('builder.templates.preview', $template) }}" target="_blank" class="mt-2 block rounded-lg border border-slate-200 px-3 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50">Lihat preview</a>
                     </article>
                 @empty
-                    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500 sm:col-span-2 lg:col-span-3">Belum ada template yang dipublikasikan oleh Admin Master. Anda tetap dapat memilih “Mulai dari kosong”.</div>
+                    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500 sm:col-span-2 lg:col-span-3">Belum ada template yang dipublikasikan oleh Admin Master. Silakan hubungi Admin Master sebelum membuat undangan.</div>
                 @endforelse
             </div>
         </section>
