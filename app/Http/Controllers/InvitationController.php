@@ -776,7 +776,7 @@ class InvitationController extends Controller
         return CmsMedia::whereKey($mediaId)
             ->where(function ($query) use ($userId) {
                 $query->where('uploaded_by', $userId)
-                    ->orWhereHas('uploader', fn ($uploader) => $uploader->where('role', 'admin_master'));
+                    ->orWhereHas('uploader.roles', fn ($roles) => $roles->where('name', 'admin_master')->where('guard_name', 'web'));
             })
             ->exists();
     }
