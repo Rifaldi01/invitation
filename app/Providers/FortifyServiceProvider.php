@@ -63,6 +63,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+        Fortify::verifyEmailView(fn () => view('auth.verify-email'));
     }
 
     /**
