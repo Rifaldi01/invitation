@@ -17,7 +17,7 @@ class CmsTemplateController extends Controller
 {
     private function authorizeMaster(Request $request): void
     {
-        abort_unless($request->user() && $request->user()->role === 'admin_master', 403);
+        abort_unless($request->user()?->can('manage-templates'), 403);
     }
 
     public function index(Request $request)
