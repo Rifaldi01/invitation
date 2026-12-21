@@ -26,14 +26,13 @@ Route::middleware(['auth', 'verified', EnsureActiveAccount::class])->group(funct
     Route::post('/builder/{invitation}/recipients', [InvitationController::class, 'storeRecipients'])->name('builder.recipients.store');
     Route::delete('/builder/{invitation}/recipients/{recipient}', [InvitationController::class, 'destroyRecipient'])->name('builder.recipients.destroy');
 
-    Route::prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('admin')->name('admin.')->middleware('permission:access-admin')->group(function () {
         Route::get('/', [PlatformController::class, 'admin'])->name('dashboard');
         Route::patch('/users/{user}', [PlatformController::class, 'updateUser'])->name('users.update');
         Route::patch('/plans/{plan}', [PlatformController::class, 'updatePlan'])->name('plans.update');
     });
 
-    // Seluruh action CMS tetap dilindungi pemeriksaan role admin_master di controller.
-    Route::prefix('master')->name('master.')->group(function () {
+    Route::prefix('master')->name('master.')->middleware('permission:access-master')->group(function () {
         Route::get('/', [CmsTemplateController::class, 'index'])->name('dashboard');
         Route::get('/templates/create', [CmsTemplateController::class, 'create'])->name('templates.create');
         Route::post('/templates', [CmsTemplateController::class, 'store'])->name('templates.store');
