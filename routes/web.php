@@ -14,17 +14,17 @@ Route::domain('{subdomain}.'.config('invitation.domain'))->get('/', [InvitationC
 
 Route::middleware(['auth', 'verified', EnsureActiveAccount::class])->group(function () {
     Route::get('/dashboard', [InvitationController::class, 'index'])->name('dashboard');
-    Route::get('/builder/create', [InvitationController::class, 'create'])->name('builder.create');
-    Route::post('/builder', [InvitationController::class, 'store'])->name('builder.store');
-    Route::get('/builder/templates/{template}/preview', [InvitationController::class, 'previewTemplate'])->name('builder.templates.preview');
-    Route::get('/builder/{invitation}/preview', [InvitationController::class, 'previewInvitation'])->name('builder.preview');
-    Route::get('/builder/{invitation}/edit', [InvitationController::class, 'edit'])->name('builder.edit');
-    Route::put('/builder/{invitation}', [InvitationController::class, 'update'])->name('builder.update');
-    Route::delete('/builder/{invitation}', [InvitationController::class, 'destroy'])->name('builder.destroy');
-    Route::post('/builder/{invitation}/media', [InvitationController::class, 'uploadMedia'])->name('builder.media.store');
-    Route::get('/builder/{invitation}/recipients', [InvitationController::class, 'recipients'])->name('builder.recipients.index');
-    Route::post('/builder/{invitation}/recipients', [InvitationController::class, 'storeRecipients'])->name('builder.recipients.store');
-    Route::delete('/builder/{invitation}/recipients/{recipient}', [InvitationController::class, 'destroyRecipient'])->name('builder.recipients.destroy');
+    Route::get('/builder/create', [InvitationController::class, 'create'])->middleware('permission:create-invitations')->name('builder.create');
+    Route::post('/builder', [InvitationController::class, 'store'])->middleware('permission:create-invitations')->name('builder.store');
+    Route::get('/builder/templates/{template}/preview', [InvitationController::class, 'previewTemplate'])->middleware('permission:create-invitations')->name('builder.templates.preview');
+    Route::get('/builder/{invitation}/preview', [InvitationController::class, 'previewInvitation'])->middleware('permission:edit-own-invitations')->name('builder.preview');
+    Route::get('/builder/{invitation}/edit', [InvitationController::class, 'edit'])->middleware('permission:edit-own-invitations')->name('builder.edit');
+    Route::put('/builder/{invitation}', [InvitationController::class, 'update'])->middleware('permission:edit-own-invitations')->name('builder.update');
+    Route::delete('/builder/{invitation}', [InvitationController::class, 'destroy'])->middleware('permission:delete-own-invitations')->name('builder.destroy');
+    Route::post('/builder/{invitation}/media', [InvitationController::class, 'uploadMedia'])->middleware('permission:edit-own-invitations')->name('builder.media.store');
+    Route::get('/builder/{invitation}/recipients', [InvitationController::class, 'recipients'])->middleware('permission:manage-recipients')->name('builder.recipients.index');
+    Route::post('/builder/{invitation}/recipients', [InvitationController::class, 'storeRecipients'])->middleware('permission:manage-recipients')->name('builder.recipients.store');
+    Route::delete('/builder/{invitation}/recipients/{recipient}', [InvitationController::class, 'destroyRecipient'])->middleware('permission:manage-recipients')->name('builder.recipients.destroy');
 
     Route::prefix('admin')->name('admin.')->middleware('permission:access-admin')->group(function () {
         Route::get('/', [PlatformController::class, 'admin'])->name('dashboard');
