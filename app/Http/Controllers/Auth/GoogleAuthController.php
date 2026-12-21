@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Throwable;
@@ -73,6 +72,11 @@ class GoogleAuthController extends Controller
                 'google_id' => $googleId,
                 'email_verified_at' => $user->email_verified_at ?: now(),
             ])->save();
+        }
+
+        if ($user->status !== 'active') {
+            return redirect()->route('login')
+                ->withErrors(['google' => 'Akun Anda sedang dinonaktifkan. Hubungi administrator.']);
         }
 
         Auth::login($user, remember: true);
