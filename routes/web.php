@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\Master\CmsMediaController;
@@ -8,6 +9,11 @@ use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+});
 Route::get('/i/{slug}/g/{token}', [InvitationController::class, 'showGuest'])->name('invitation.guest');
 Route::get('/i/{slug}', [InvitationController::class, 'show'])->name('invitation.show');
 Route::domain('{subdomain}.'.config('invitation.domain'))->get('/', [InvitationController::class, 'show'])->name('invitation.subdomain');
